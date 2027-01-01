@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "_comment": "紧急恢复（安全模式）动作清单：误改导致断网时一键回到可用状态。增删动作只改本文件，代码只做通用执行与记录。所有动作仅 Windows 生效。",
+  "hosts": {
+    "restore_original": true,
+    "fallback_to_latest_backup": true
+  },
+  "proxy_processes": [
+    { "name": "clash.exe",          "label": "Clash" },
+    { "name": "clash-meta.exe",     "label": "Clash.Meta / Mihomo" },
+    { "name": "mihomo.exe",         "label": "Mihomo" },
+    { "name": "verge.exe",          "label": "Clash Verge" },
+    { "name": "Clash for windows.exe", "label": "Clash for Windows" },
+    { "name": "cfw.exe",            "label": "Clash for Windows (alt)" },
+    { "name": "sing-box.exe",       "label": "sing-box GUI" },
+    { "name": "xray.exe",           "label": "Xray" },
+    { "name": "v2ray.exe",          "label": "V2Ray" },
+    { "name": "v2rayn.exe",         "label": "v2rayN" },
+    { "name": "v2rayng.exe",        "label": "v2rayNG" },
+    { "name": "nekoray.exe",        "label": "NekoRay/NekoBox" },
+    { "name": "nekobox.exe",        "label": "NekoBox" },
+    { "name": "hysteria2.exe",      "label": "Hysteria2" },
+    { "name": "tuic.exe",           "label": "TUIC" },
+    { "name": "shadowsocks.exe",    "label": "Shadowsocks" },
+    { "name": "ssr.exe",            "label": "ShadowsocksR" }
+  ],
+  "system_proxy": {
+    "disable": true,
+    "registry_key": "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings",
+    "value_name": "ProxyEnable"
+  },
+  "network": {
+    "dns_dhcp": true,
+    "winsock_reset": true,
+    "flush_dns": true
+  }
+}

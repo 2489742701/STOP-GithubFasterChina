@@ -23,7 +23,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, scrolledtext, ttk
 
-from . import __version__, config, doctor, hosts_io, parsers, pipeline, verify
+from . import __version__, config, doctor, hosts_io, parsers, pipeline, rescue, verify
 
 
 class _TkQueueHandler(logging.Handler):
@@ -102,6 +102,11 @@ class GitHubAccelApp:
         ttk.Label(bar, text=f"{config.APP_NAME} v{__version__}", font=("Arial", 12, "bold")).pack(side=tk.LEFT)
         ttk.Label(bar, text=admin_text,
                   foreground="#2e7d32" if is_admin else "#c62828").pack(side=tk.LEFT, padx=(14, 0))
+        danger_style = ttk.Style()
+        danger_style.configure("Danger.TButton", font=("Arial", 10, "bold"),
+                               foreground="#c62828")
+        ttk.Button(bar, text="⚠ 紧急恢复", style="Danger.TButton",
+                   command=self.rescue_async).pack(side=tk.RIGHT, padx=(6, 0))
         ttk.Button(bar, text="检查更新", command=self.check_updates).pack(side=tk.RIGHT)
         ttk.Button(bar, text="打开备份目录",
                    command=lambda: self._open_dir(hosts_io.backup_dir())).pack(side=tk.RIGHT, padx=6)
@@ -438,6 +443,37 @@ class GitHubAccelApp:
                 messagebox.showinfo("检查更新", f"已是最新版本 v{__version__}")
         except Exception as exc:  # noqa: BLE001
             messagebox.showerror("检查更新失败", repr(exc))
+
+    # ------------------------------------------------------------ 紧急恢复
+    def rescue_async(self):
+        if os.name != "nt":
+            messagebox.showinfo("仅 Windows", "安全模式动作仅在 Windows 上可用。")
+            return
+        if not hosts_io.is_admin():
+            messagebox.showwarning("权限不足", "安全模式需要管理员权限（还原 hosts、结束进程、改系统代理）。")
+            return
+        if not messagebox.askyesno(
+                "确认执行紧急恢复",
+                "将立即执行：\n"
+                "1) hosts 还原为原始备份（找不到则用最近一次备份）\n"
+                "2) 结束常见代理客户端进程\n"
+                "3) 关闭 Windows 系统代理\n"
+                "4) 在线网卡 DNS 恢复 DHCP、重置 Winsock、刷新 DNS\n\n"
+                "用于「误调导致断网」时一键拉回。继续？"):
+            return
+        self._busy("正在执行安全模式…")
+        threading.Thread(target=self._do_rescue, daemon=True).start()
+
+    def _do_rescue(self):
+        try:
+            rep = rescue.run_rescue(log=lambda *a: None)
+            self.root.after(0, self._show_rescue, rep)
+        except Exception as exc:  # noqa: BLE001
+            self.root.after(0, messagebox.showerror, "紧急恢复失败", repr(exc))
+
+    def _show_rescue(self, rep: dict):
+        messagebox.showinfo("紧急恢复结果", rescue.render_text(rep))
+        self._busy("安全模式流程结束")
 
     def _open_dir(self, path: Path):
         try:

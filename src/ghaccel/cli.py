@@ -177,6 +177,18 @@ def cmd_doctor(args) -> int:
     return 0
 
 
+def cmd_rescue(args) -> int:
+    """紧急恢复（安全模式）：hosts 回原状 + 关代理进程 + 关系统代理 + DNS 回 DHCP + Winsock。"""
+    from . import rescue as rescue_mod
+    rep = rescue_mod.run_rescue(hosts_path=args.hosts_path, log=lambda *a: None)
+    print(rescue_mod.render_text(rep), end="")
+    if args.json:
+        print(json.dumps(rep, ensure_ascii=False, indent=2))
+    if not rep.get("supported"):
+        return 0
+    return 0 if rep.get("ok") else 1
+
+
 def cmd_commit(args) -> int:
     """把 data/generated 的变更提交并推送（供定时任务使用）。"""
     subprocess.run(["git", "add", "--", str(generated)], check=True)
@@ -233,6 +245,11 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument("--json", action="store_true", help="输出机器可读 JSON")
     d.add_argument("--output", default=None, help="把 JSON 报告写入文件")
     d.set_defaults(func=cmd_doctor)
+
+    r = sub.add_parser("rescue", help="紧急恢复（安全模式），网络被搞断时一键拉回")
+    r.add_argument("--hosts-path", default=None)
+    r.add_argument("--json", action="store_true")
+    r.set_defaults(func=cmd_rescue)
 
     g = sub.add_parser("gui", help="启动图形界面")
     g.set_defaults(func=cmd_gui)

@@ -35,6 +35,29 @@ ghaccel apply           # 备份后写入系统 hosts（需管理员/root）
 ghaccel restore --list  # 查看备份
 ```
 
+## hosts 备份与一键还原
+
+写入系统 hosts 之前，程序必然先把当前 hosts 复制到 exe 同目录的 `backup/`（文件名带时间戳），并可记住「安装前原始 hosts」；GUI 顶部有「打开备份目录」，随时可人工取用。命令行：
+
+```bash
+ghaccel apply           # 先自动备份，再写入 hosts
+ghaccel restore --list  # 列出所有备份与「原始 hosts」
+ghaccel restore         # 从备份列表里选一份还原
+```
+
+还原同样走原子写（临时文件 + 替换），不会写一半掉链子。
+
+## 紧急恢复（安全模式）
+
+网络被改断时（代理把全局搞挂、DNS 回不来、hosts 写坏），需要一键回到「能上网的安全状态」。GUI 顶栏有 **⚠ 紧急恢复** 按钮（红色），命令行等价 `ghaccel rescue`。它按固定顺序做四件事：
+
+1. **hosts 还原**——优先恢复「安装前原始 hosts」；没有则回退最近一次备份；动文件前还会留一份 `hosts.before_rescue_*` 现场副本。
+2. **关闭全部代理进程**——taskkill 常见客户端（clash / mihomo / verge / cfw / sing-box / xray / v2ray 系 / nekoray / hysteria2 / ssr 等）。
+3. **关 Windows 系统代理**——注册表 `HKCU\...\Internet Settings` 的 `ProxyEnable=0`。
+4. **网络复位**——把所有在线网卡的 IPv4 DNS 改回 DHCP、`netsh winsock reset`、`ipconfig /flushdns`。
+
+动作清单不是硬编码在代码里：进程名、注册表键、命令全部写在 [`data/rescue.json`](data/rescue.json)，增删客户端只需改这个 JSON。执行结果逐项 OK/FAIL 展示（代理进程「没在跑」不算失败）；非 Windows 下是安全空操作，不会乱改东西。需管理员权限。
+
 ## 调试模式（供本地排查 / agent 汇报）
 
 构建产物有两个 exe：`GithubFaster.exe`（日常用，无控制台）与 **`GithubFaster-Debug.exe`**（带控制台、DEBUG 级日志、写入 exe 同目录 `debug.log`、不自动提权）。GUI 内建「诊断」页：一键快速自检 / 深度验证，报告可**复制或导出 JSON**（`ghaccel-report-*.json`），直接贴给排查方即可。
@@ -53,11 +76,23 @@ ghaccel doctor --json --output report.json   # 机器可读报告，供 agent �
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                # 18 项单元测试，全部离线（网络与验证均打桩）
+pytest -q                # 24 项单元测试，全部离线（网络/平台/注册表均打桩）
 python -m compileall src scripts
 ```
 
 打包与回归门禁都在云端：[build.yml](.github/workflows/build.yml) 在 push/PR 跑 pytest 与语法门禁，push main 或手动触发时在 `windows-latest` 用 PyInstaller 打出单文件 exe 并上传 artifact；打 `v*` 标签时自动发 Release。本地不保留任何二进制（旧版 v2.0 的源码存档在 `_legacy/GithubFaster.py`）。
+
+## 安全评估（GitHub 原生）
+
+「代码安全性」可以直接由 GitHub 托管评估，本仓库已配好三层自动化，结果都汇总在仓库 **Security** 标签页：
+
+- **CodeQL**（静态分析，含 `security-and-quality` 查询集）：每次 push/PR 与每周一自动跑，SARIF 结果进 Code scanning alerts。
+- **bandit**（Python SAST）：同样每次 push/PR 跑，扫描结果以 SARIF 上传，与 CodeQL 并排展示。
+- **Dependabot**：每周检查 `pip` 依赖与 GitHub Actions 的已知漏洞并自动开修复 PR（[.github/dependabot.yml](.github/dependabot.yml)）。
+
+另有仓库级开关：secret scanning / push protection 用于拦截误提交的凭据，可在 Settings → Code security 查看（公开库默认策略见 [SECURITY.md](SECURITY.md)）。
+
+需要说清边界：CI 里的 pytest、CodeQL、bandit 回答的是「代码写得对不对、有没有常见漏洞」；而 hosts 写入、紧急恢复是否真的把网络救回来，属于**功能行为**，只能在 Windows 真机上验证——云端 build 只保证打包与语法门禁通过，实机回归仍是验收的最后一步。
 
 ## 许可
 
