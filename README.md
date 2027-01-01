@@ -20,7 +20,9 @@
 
 ## 使用
 
-方式一（推荐）：从 [Releases](../../releases) 下载 `GithubFaster.exe`（Windows 单文件），把 `data/` 目录与 exe 放在同一目录后运行。GUI 会显示验证读数，「应用到系统 hosts」只会替换 `# ghaccel:start/end` 之间的段落，不动你手写的条目。
+方式一（推荐）：从 [Releases](../../releases) 下载 `GithubFaster.exe` 与 `GithubFaster-Debug.exe`（Windows 单文件），把 `data/` 目录与 exe 放在同一目录后运行。日常用正式版，排查用调试版（见下节）。GUI 会显示验证读数，「应用到系统 hosts」只会替换 `# ghaccel:start/end` 之间的段落，不动你手写的条目。
+
+每次 push 到 main 也会在云端产出同名最新 artifact（含两个 exe 与 `data/`），在本仓库 Actions 页面点开对应 `build` run，在 Artifacts 区直接下载即可（命令行等价：`gh run download <run-id> -n GithubFaster.exe`）。artifact 保留期默认 90 天；需要长期稳定地址时打 `v*` 标签发 Release。
 
 方式二（命令行 / 服务器）：
 
