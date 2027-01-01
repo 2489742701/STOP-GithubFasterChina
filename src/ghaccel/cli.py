@@ -6,7 +6,8 @@
   status   查看系统 hosts 与数据产物状态
   apply    把生成的 hosts 段写入系统 hosts（自动备份、只替换本工具段落）
   restore  恢复备份 / 原始 hosts
-  gui      启动图形界面
+  selftest 一键自动化测试（可用性/取数/状态码/报错），打印报告
+  gui      启动图形界面（正式版 / 开发者模式）
 """
 from __future__ import annotations
 
@@ -189,6 +190,22 @@ def cmd_rescue(args) -> int:
     return 0 if rep.get("ok") else 1
 
 
+def cmd_selftest(args) -> int:
+    """一键自动化测试（开发者模式核心）：十项检查跑完打印/导出报告。"""
+    from . import selftest
+    rep = selftest.run_selftest(deep=args.deep,
+                                dev=True if args.dev else None,
+                                progress=(None if args.quiet else (lambda m: print(m, flush=True))))
+    if args.output:
+        Path(args.output).write_text(selftest.to_json(rep), encoding="utf-8")
+        print(f"JSON 报告已写入: {args.output}")
+    if args.text or not args.json:
+        print(selftest.render_text(rep), end="")
+    if args.json and args.text:
+        print(selftest.to_json(rep), end="")
+    return 0 if rep["summary"]["ok"] else 1
+
+
 def cmd_commit(args) -> int:
     """把 data/generated 的变更提交并推送（供定时任务使用）。"""
     subprocess.run(["git", "add", "--", str(generated)], check=True)
@@ -250,6 +267,15 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--hosts-path", default=None)
     r.add_argument("--json", action="store_true")
     r.set_defaults(func=cmd_rescue)
+
+    t = sub.add_parser("selftest", help="一键自动化测试（可用性/取数/状态码/报错），打印报告")
+    t.add_argument("--deep", action="store_true", help="追加完整真网验证（较慢）")
+    t.add_argument("--dev", action="store_true", help="以开发者模式身份运行（默认自动判定）")
+    t.add_argument("--json", action="store_true", help="输出机器可读 JSON")
+    t.add_argument("--text", action="store_true", help="输出人读文本（默认）")
+    t.add_argument("--output", default=None, help="把 JSON 报告写入文件")
+    t.add_argument("--quiet", action="store_true", help="不打印进度行，只出报告")
+    t.set_defaults(func=cmd_selftest)
 
     g = sub.add_parser("gui", help="启动图形界面")
     g.set_defaults(func=cmd_gui)

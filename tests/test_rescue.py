@@ -78,6 +78,13 @@ def test_rescue_runs_all_steps_in_order(tmp_path, monkeypatch):
     assert ("netsh", "winsock", "reset") in [tuple(c[:3]) for c in calls]
 
 
+def test_default_rescue_config_loads_from_data_dir():
+    """默认路径必须落在 data/rescue.json（曾误写成 src/data 导致运行期 FileNotFoundError）。"""
+    cfg = rescue.load_rescue_config()
+    assert len(cfg["proxy_processes"]) >= 10
+    assert "system_proxy" in cfg and "network" in cfg
+
+
 def test_rescue_non_windows_is_noop(monkeypatch):
     monkeypatch.setattr(rescue, "_is_windows", lambda: False)
     rep = rescue.run_rescue(_cfg(), exec_fn=lambda *a: (_ for _ in ()).throw(AssertionError("不应执行")))

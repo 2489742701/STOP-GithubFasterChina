@@ -23,7 +23,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, scrolledtext, ttk
 
-from . import __version__, config, doctor, hosts_io, parsers, pipeline, rescue, verify
+from . import __version__, config, doctor, hosts_io, parsers, pipeline, rescue, selftest, verify
 
 
 class _TkQueueHandler(logging.Handler):
@@ -55,12 +55,16 @@ class GitHubAccelApp:
         self.last_report: dict | None = None
         self._log_queue: queue.Queue = queue.Queue()
         self._setup_logging()
-        root.title(f"{config.APP_NAME} v{__version__}" + (" [调试模式]" if debug else ""))
+        root.title(f"{config.APP_NAME} v{__version__}" +
+                   (" [开发者模式]" if debug else " [正式版]"))
         root.geometry("980x640")
         root.minsize(900, 560)
 
         self.sources = config.load_sources()
         self.status_var = tk.StringVar(value="就绪")
+        self._test_queue: queue.Queue = queue.Queue()
+        self._last_selftest: dict | None = None
+        self._testing = False
         self._build_topbar()
         self._build_tabs()
         self._load_preview()
@@ -91,6 +95,12 @@ class GitHubAccelApp:
                     break
                 widget.insert(tk.END, line + "\n")
                 widget.see(tk.END)
+        while True:
+            try:
+                msg = self._test_queue.get_nowait()
+            except queue.Empty:
+                break
+            self.status_var.set(msg)
         self.root.after(200, self._drain_log)
 
     # ------------------------------------------------------------ 界面骨架
@@ -100,6 +110,9 @@ class GitHubAccelApp:
         is_admin = hosts_io.is_admin()
         admin_text = "管理员权限: 有" if is_admin else "管理员权限: 无（写入 hosts 会失败）"
         ttk.Label(bar, text=f"{config.APP_NAME} v{__version__}", font=("Arial", 12, "bold")).pack(side=tk.LEFT)
+        mode_text = "开发者模式" if self.debug else "正式版"
+        ttk.Label(bar, text=mode_text, foreground="#6a1b9a" if self.debug else "#555",
+                  font=("Arial", 10, "bold")).pack(side=tk.LEFT, padx=(8, 0))
         ttk.Label(bar, text=admin_text,
                   foreground="#2e7d32" if is_admin else "#c62828").pack(side=tk.LEFT, padx=(14, 0))
         danger_style = ttk.Style()
@@ -118,11 +131,15 @@ class GitHubAccelApp:
         self.tab_github = self._make_hosts_tab(nb, "GitHub", "github_hosts")
         self.tab_steam = self._make_hosts_tab(nb, "Steam", "steam_hosts")
         self.tab_net = self._make_net_tab(nb)
+        tabs = [(self.tab_github, "GitHub"), (self.tab_steam, "Steam"),
+                (self.tab_net, "网络工具")]
+        if self.debug:
+            self.tab_test = self._make_selftest_tab(nb)
+            tabs.append((self.tab_test, "🧪 开始测试"))
         self.tab_diag = self._make_diag_tab(nb)
         self.tab_about = self._make_about_tab(nb)
-        for tab, text in ((self.tab_github, "GitHub"), (self.tab_steam, "Steam"),
-                          (self.tab_net, "网络工具"), (self.tab_diag, "诊断"),
-                          (self.tab_about, "关于")):
+        tabs += [(self.tab_diag, "诊断"), (self.tab_about, "关于")]
+        for tab, text in tabs:
             nb.add(tab, text=text)
 
         status = ttk.Frame(self.root, padding=(10, 4))
@@ -314,6 +331,93 @@ class GitHubAccelApp:
                 messagebox.showerror("恢复失败", repr(exc))
 
     # ------------------------------------------------------------ 诊断
+    # ------------------------------------------------------------ 自动化测试（开发者模式）
+    def _make_selftest_tab(self, nb) -> ttk.Frame:
+        frame = ttk.Frame(nb, padding=10)
+        tools = ttk.Frame(frame)
+        tools.pack(fill=tk.X, pady=(0, 8))
+        self._deep_var = tk.BooleanVar(value=False)
+        ttk.Button(tools, text="▶ 开始测试",
+                   command=self.selftest_async).pack(side=tk.LEFT)
+        ttk.Checkbutton(tools, text="追加完整真网验证（较慢）",
+                        variable=self._deep_var).pack(side=tk.LEFT, padx=12)
+        ttk.Button(tools, text="复制文本报告",
+                   command=self.copy_selftest_text).pack(side=tk.LEFT, padx=6)
+        ttk.Button(tools, text="复制 JSON",
+                   command=self.copy_selftest_json).pack(side=tk.LEFT)
+        ttk.Button(tools, text="导出…",
+                   command=self.export_selftest).pack(side=tk.LEFT, padx=6)
+
+        ttk.Label(frame, text="测试报告（结论 OK = 无失败项；可直接复制粘贴给维护者/agent）",
+                  font=("Arial", 9, "bold")).pack(anchor=tk.W)
+        self.selftest_text = scrolledtext.ScrolledText(frame, wrap=tk.WORD, font=("Consolas", 9))
+        self.selftest_text.pack(fill=tk.BOTH, expand=True, pady=(4, 6))
+        self.selftest_text.insert(tk.END, "点「▶ 开始测试」开跑：依次检查可用性 / 数据获取 / HTTP 状态码 / 报错。\n")
+        return frame
+
+    def selftest_async(self):
+        if self._testing:
+            return
+        self._testing = True
+        self.selftest_text.delete("1.0", tk.END)
+        self._busy("正在跑自动化测试…")
+        threading.Thread(target=self._do_selftest, daemon=True).start()
+
+    def _do_selftest(self):
+        try:
+            rep = selftest.run_selftest(deep=self._deep_var.get(),
+                                        progress=lambda m: self._test_queue.put(m))
+            self.root.after(0, self._show_selftest, rep)
+        except Exception as exc:  # noqa: BLE001
+            self._testing = False
+            self.root.after(0, messagebox.showerror, "自动测试失败", repr(exc))
+
+    def _show_selftest(self, rep: dict):
+        self._last_selftest = rep
+        self._testing = False
+        self.selftest_text.delete("1.0", tk.END)
+        self.selftest_text.insert(tk.END, selftest.render_text(rep))
+        s = rep["summary"]
+        self._busy(f"测试完成：通过 {s['passed']} / 失败 {s['failed']} / 警告 {s['warned']}")
+        if not s["ok"]:
+            messagebox.showwarning("测试完成：存在失败项",
+                                   f"通过 {s['passed']} / 失败 {s['failed']} / 警告 {s['warned']}。\n"
+                                   "报告里每项都写了错误原文与状态码，可直接定位修复。")
+
+    def _require_selftest(self) -> bool:
+        if self._last_selftest is None:
+            messagebox.showinfo("提示", "请先点「▶ 开始测试」生成报告。")
+            return False
+        return True
+
+    def copy_selftest_text(self):
+        if not self._require_selftest():
+            return
+        self.root.clipboard_clear()
+        self.root.clipboard_append(selftest.render_text(self._last_selftest))
+        self._busy("文本报告已复制到剪贴板")
+
+    def copy_selftest_json(self):
+        if not self._require_selftest():
+            return
+        self.root.clipboard_clear()
+        self.root.clipboard_append(selftest.to_json(self._last_selftest))
+        self._busy("JSON 报告已复制到剪贴板")
+
+    def export_selftest(self):
+        if not self._require_selftest():
+            return
+        path = filedialog.asksaveasfilename(
+            defaultextension=".json",
+            initialfile=f"ghaccel-selftest-{datetime.now():%Y%m%d-%H%M%S}.json",
+            filetypes=[("JSON 报告", "*.json"), ("文本报告", "*.txt")])
+        if not path:
+            return
+        content = (selftest.to_json(self._last_selftest) if path.lower().endswith(".json")
+                   else selftest.render_text(self._last_selftest))
+        Path(path).write_text(content, encoding="utf-8")
+        self._busy(f"报告已导出: {path}")
+
     def _make_diag_tab(self, nb) -> ttk.Frame:
         frame = ttk.Frame(nb, padding=10)
         tools = ttk.Frame(frame)
@@ -503,8 +607,8 @@ def argparse_namespace(**kwargs):
 
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
-    debug = "--debug" in args or (
-        getattr(sys, "frozen", False) and "debug" in Path(sys.executable).stem.lower())
+    # 开发者模式判定与 CLI/环境变量统一：--dev/--debug、GHACCEL_DEV=1、exe 名含 debug
+    debug = config.dev_mode(args)
     # 正式（静默）版在 Windows 下自提权；调试版不自动提权，方便直接看日志排查
     if (os.name == "nt" and not hosts_io.is_admin() and getattr(sys, "frozen", False)
             and not debug):

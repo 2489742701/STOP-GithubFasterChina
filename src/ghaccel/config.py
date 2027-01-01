@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "GitHub加速助手"
-VERSION = "2.3.0"
+VERSION = "2.4.0"
 REPO_SLUG = "2489742701/STOP-GithubFasterChina"
 USER_AGENT = f"ghaccel/{VERSION} (+https://github.com/{REPO_SLUG})"
 
@@ -47,6 +47,7 @@ def _bundled_data_dir() -> Path | None:
 DATA_DIR = _bundled_data_dir() or (ROOT / "data")
 GENERATED_DIR = DATA_DIR / "generated"
 SOURCES_FILE = DATA_DIR / "sources.json"
+SELFTEST_FILE = DATA_DIR / "selftest.json"
 
 # 由定时任务维护的产物
 GENERATED_FILES = {
@@ -70,6 +71,32 @@ def system_hosts_path() -> str:
 
 def load_sources(path: Path | str | None = None) -> dict:
     with open(path or SOURCES_FILE, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+DEV_ENV_VAR = "GHACCEL_DEV"
+DEV_FLAGS = ("--dev", "--debug")
+
+
+def dev_mode(argv: list[str] | None = None, env: dict | None = None,
+             executable: str | None = None) -> bool:
+    """开发者模式判定（三入口任一命中）：命令行 --dev/--debug、环境变量 GHACCEL_DEV=1、
+    打包 exe 名含 debug。正式版不带这些标记，界面更干净、不显示自动化测试页。"""
+    argv = list(sys.argv[1:] if argv is None else argv)
+    env = os.environ if env is None else env
+    if any(a in DEV_FLAGS for a in argv):
+        return True
+    if str(env.get(DEV_ENV_VAR, "")).strip().lower() in ("1", "true", "yes", "on"):
+        return True
+    if getattr(sys, "frozen", False):
+        exe = sys.executable if executable is None else executable
+        return "debug" in Path(exe).stem.lower()
+    return False
+
+
+def load_selftest_config(path: Path | str | None = None) -> dict:
+    """自动化测试的配置：期望状态码、抽样数量、开关的检查项，全部数据化。"""
+    with open(path or SELFTEST_FILE, "r", encoding="utf-8") as f:
         return json.load(f)
 
 

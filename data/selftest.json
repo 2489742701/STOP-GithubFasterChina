@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "_comment": "「开始测试」自动化套件的配置：期望状态码、抽样数量、检查项开关。改这里即可，不改代码。",
+  "http_status": {
+    "expected": [200],
+    "accept_range": [200, 399],
+    "timeout_sec": 6.0,
+    "max_redirects": 5
+  },
+  "checks": [
+    "environment",
+    "files",
+    "source_http",
+    "fetch_parse",
+    "doh_probe",
+    "dns_probe",
+    "tls_verify",
+    "hosts_io",
+    "rescue_config",
+    "report_summary"
+  ],
+  "doh_sample": 4,
+  "dns_sample": 4,
+  "tls_sample": 4,
+  "hosts_write": {
+    "mode": "dry_run",
+    "_comment": "dry_run=只在临时目录演练备份/标记段插入/原子写；绝不碰真实系统 hosts"
+  }
+}

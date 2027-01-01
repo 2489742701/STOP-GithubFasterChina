@@ -71,3 +71,52 @@ def http_post_bytes(url: str, data: bytes, content_type: str, timeout: float = 8
 
 def looks_like_network_error(exc: Exception) -> bool:
     return isinstance(exc, (urllib.error.URLError, TimeoutError, OSError))
+
+
+class _RedirectRecorder(urllib.request.HTTPRedirectHandler):
+    """记录跳转链，供「开始测试」报告展示状态码路径。"""
+
+    def __init__(self, max_redirects: int = 5) -> None:
+        super().__init__()
+        self.hops: list[dict] = []
+        self.max_redirects = max_redirects
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: D401
+        self.hops.append({"code": int(code), "to": str(newurl)})
+        if len(self.hops) >= self.max_redirects:
+            return None  # 超过上限：交给 urllib 抛 HTTPError，由 probe 记为错误读数
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def probe(url: str, timeout: float = 6.0, max_redirects: int = 5,
+          headers: dict | None = None) -> dict:
+    """只读探测单个 URL：返回状态码、最终 URL、跳转链、字节数、耗时与错误原文。
+
+    与 fetch 的区别：不做重试、不吞异常——HTTP 4xx/5xx 也是有效读数（status 字段有值），
+    专门服务于「状态码是不是 200」这类排查问题。
+    """
+    recorder = _RedirectRecorder(max_redirects)
+    opener = urllib.request.build_opener(recorder)
+    started = time.perf_counter()
+    result = {"url": url, "status": None, "final_url": url, "redirects": [],
+              "bytes": 0, "elapsed_ms": 0.0, "error": None}
+    try:
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": USER_AGENT, "Accept": "*/*",
+                     "Accept-Language": "en-US,en;q=0.9", **(headers or {})},
+        )
+        with opener.open(req, timeout=timeout) as resp:
+            body = resp.read()
+            result["status"] = getattr(resp, "status", None) or resp.getcode()
+            result["final_url"] = resp.geturl()
+            result["bytes"] = len(body)
+    except urllib.error.HTTPError as exc:
+        result["status"] = exc.code
+        result["error"] = f"HTTP {exc.code} {exc.reason}"
+    except Exception as exc:  # noqa: BLE001
+        result["error"] = repr(exc)[:200]
+    finally:
+        result["redirects"] = recorder.hops
+        result["elapsed_ms"] = round((time.perf_counter() - started) * 1000, 1)
+    return result

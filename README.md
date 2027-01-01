@@ -72,11 +72,40 @@ ghaccel doctor --json --output report.json   # 机器可读报告，供 agent �
 
 报告包含：OS/主机/Python/是否管理员、五份产物的存在性与年龄、各数据源 HTTP 可达性、DoH 与 DNS 抽样解析结果、最近一次完整验证的 summary。任何一项失败都会原样写出原因（如 `URLError(gaierror(...))`），不做粉饰。
 
+## 两个运行模式：正式版 / 开发者模式
+
+同一个程序，按启动方式区分（三入口任一命中即开发者模式）：
+
+| 模式 | 如何进入 | 界面差异 |
+| --- | --- | --- |
+| 正式版 | 直接运行 `GithubFaster.exe`（Windows 下自动请求管理员权限） | 标题带「[正式版]」，页签只有 GitHub / Steam / 网络工具 / 诊断 / 关于 |
+| 开发者模式 | 运行 `GithubFaster-Debug.exe`，或 `--dev` / `--debug` 参数，或环境变量 `GHACCEL_DEV=1` | 标题带「[开发者模式]」+ 顶栏紫色模式徒章，额外多一个「🧪 开始测试」页 |
+
+## 一键自动化测试（开发者模式）
+
+点「**▶ 开始测试**」（可勾选「追加完整真网验证」），十项检查一次跑完并打印报告，正好覆盖排查时最常问的四件事：
+
+1. **能不能正常使用**——操作系统/权限/运行环境；
+2. **能不能拿到数据**——逐个声明源真实取数、解析条目数与必需域名校验；
+3. **状态码是不是 200**——每个 URL 逐条列出 HTTP 状态码、跳转链、耗时；非预期状态码单列；
+4. **有哪些报错**——报告末尾汇总全部错误原文，直接定位。
+
+报告可「复制文本报告 / 复制 JSON / 导出…」，粘贴给维护者即可；JSON 的 schema 固定为 `ghaccel.selftest.v1`，结构稳定、字段可解析。命令行等价（无 GUI / 服务器场景）：
+
+```bash
+ghaccel selftest            # 人读报告
+ghaccel selftest --json     # 机器可读 JSON
+ghaccel selftest --json --output report.json
+ghaccel selftest --deep     # 追加完整真网验证（较慢）
+```
+
+测试清单、期望状态码、抽样数量、是否演练 hosts 写入全部软编码在 [`data/selftest.json`](data/selftest.json)：关掉某项检查、改抽样数、放宽状态码范围，都只改这个文件不动代码。hosts 写入演练默认在临时目录进行（`mode: dry_run`），绝不碰真实系统 hosts。
+
 ## 开发（本地只做测试）
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                # 24 项单元测试，全部离线（网络/平台/注册表均打桩）
+pytest -q                # 34 项单元测试，全部离线（网络/平台/注册表均打桩）
 python -m compileall src scripts
 ```
 

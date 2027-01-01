@@ -18,7 +18,7 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .config import ORIGINAL_BACKUP_NAME
+from .config import DATA_DIR, ORIGINAL_BACKUP_NAME
 from .hosts_io import backup_dir, system_hosts_path
 
 try:
@@ -26,11 +26,11 @@ try:
 except ImportError:  # 非 Windows
     winreg = None  # type: ignore[assignment]
 
-RESCUE_FILE = Path(__file__).resolve().parent.parent / "data" / "rescue.json"
-
 
 def load_rescue_config(path: Path | str | None = None) -> dict:
-    with open(path or RESCUE_FILE, "r", encoding="utf-8") as f:
+    """默认读 exe 同目录（打包）或仓库根的 data/rescue.json，与 sources.json 同一套路径规则。"""
+    target = Path(path) if path else (DATA_DIR / "rescue.json")
+    with open(target, "r", encoding="utf-8") as f:
         return json.load(f)
 
 
