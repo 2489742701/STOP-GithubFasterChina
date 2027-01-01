@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "hosts": {
+    "required_domains": ["github.com", "raw.githubusercontent.com"],
+    "sources": [
+      {"id": "github520", "label": "GitHub520", "url": "https://example.invalid/hosts520",
+       "mirrors": [], "required_domains": ["github.com", "raw.githubusercontent.com"]}
+    ]
+  },
+  "steam": {
+    "start_marker": "#steam Start",
+    "end_marker": "#steam End",
+    "domains": ["steamcommunity.com", "store.steampowered.com"],
+    "sources": [
+      {"id": "steamhostsync", "label": "SteamHostSync",
+       "url": "https://example.invalid/Hosts_steam", "mirrors": [],
+       "required_domains": ["steamcommunity.com"]}
+    ]
+  },
+  "doh": {
+    "probe_domain": "github.com",
+    "endpoints": [{"id": "fake-doh", "label": "Fake DoH",
+                   "url_template": "https://example.invalid/resolve?name={name}&type=A"}]
+  },
+  "dns": {
+    "probe_domains": ["github.com"],
+    "servers": [{"id": "fake-dns", "label": "Fake DNS", "server": "203.0.113.53"}]
+  },
+  "verify": {"concurrency": 2, "timeout_sec": 1, "ip_port": 443}
+}

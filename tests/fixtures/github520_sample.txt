@@ -1,0 +1,9 @@
+# GitHub520 sample (trimmed)
+140.82.114.4    github.com
+185.199.108.133 raw.githubusercontent.com
+140.82.113.5    github.com
+20.205.243.166 github.githubassets.com
+# comment line
+badline without ip
+999.1.1.1      invalid.example.com
+151.101.1.143  github.global.ssl.fastly.net

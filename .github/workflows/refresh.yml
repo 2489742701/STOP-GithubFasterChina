@@ -1,0 +1,42 @@
+name: refresh-data
+
+# 定时刷新干净 IP / DoH / DNS：拉取公开源 → 在当前网络真网验证 → 有变化就提交。
+# 频率：默认每 4 小时；若要每 2 小时，把下面 cron 改成 "0 */2 * * *"。
+on:
+  schedule:
+    - cron: "0 */4 * * *"
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "验证在哪个网络执行：ubuntu-latest=云端；self-hosted-win=你自己的机器"
+        type: choice
+        options:
+          - ubuntu-latest
+          - self-hosted-win
+        default: ubuntu-latest
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ${{ github.event.inputs.runner || 'ubuntu-latest' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install project
+        run: pip install -e .
+
+      - name: Fetch & verify clean IP / DoH / DNS
+        run: ghaccel fetch
+
+      - name: Commit changes
+        run: python scripts/commit_data.py

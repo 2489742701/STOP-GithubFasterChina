@@ -1,0 +1,81 @@
+"""路径与常量集中地。
+
+约定：外部 URL、探测域名、并发/超时等可配置项一律来自 ``data/sources.json``，
+本文件只保留与本项目身份相关的固定常量和路径推导，不在业务代码里散落硬编码 URL。
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+APP_NAME = "GitHub加速助手"
+VERSION = "2.1.0"
+REPO_SLUG = "2489742701/STOP-GithubFasterChina"
+USER_AGENT = f"ghaccel/{VERSION} (+https://github.com/{REPO_SLUG})"
+
+CONFIG_FILE_NAME = "github520_config.json"
+BACKUP_DIR_NAME = "backup"
+ORIGINAL_BACKUP_NAME = "hosts.original_backup"
+
+
+def project_root() -> Path:
+    """定位仓库根：允许环境变量覆盖，否则向上查找 data/sources.json。"""
+    env = os.environ.get("GHACCEL_ROOT")
+    if env:
+        return Path(env).resolve()
+    here = Path(__file__).resolve()
+    for parent in here.parents:
+        if (parent / "data" / "sources.json").exists():
+            return parent
+    return Path.cwd()
+
+
+ROOT = project_root()
+
+
+def _bundled_data_dir() -> Path | None:
+    """打包（PyInstaller）后优先使用 exe 同目录的 data/，便于免安装分发。"""
+    if getattr(sys, "frozen", False):
+        candidate = Path(sys.executable).resolve().parent / "data"
+        if (candidate / "sources.json").exists():
+            return candidate
+    return None
+
+
+DATA_DIR = _bundled_data_dir() or (ROOT / "data")
+GENERATED_DIR = DATA_DIR / "generated"
+SOURCES_FILE = DATA_DIR / "sources.json"
+
+# 由定时任务维护的产物
+GENERATED_FILES = {
+    "github_hosts": GENERATED_DIR / "github_hosts.txt",
+    "steam_hosts": GENERATED_DIR / "steam_hosts.txt",
+    "doh": GENERATED_DIR / "doh_servers.json",
+    "dns": GENERATED_DIR / "dns_servers.json",
+    "report": GENERATED_DIR / "validation_report.json",
+}
+
+# 写入系统 hosts 时使用的包裹标记：重复应用只替换本段，不碰用户其它内容
+BLOCK_START = "# ghaccel:start"
+BLOCK_END = "# ghaccel:end"
+
+
+def system_hosts_path() -> str:
+    if os.name == "nt":
+        return r"C:\Windows\System32\drivers\etc\hosts"
+    return "/etc/hosts"
+
+
+def load_sources(path: Path | str | None = None) -> dict:
+    with open(path or SOURCES_FILE, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def releases_api_url(slug: str = REPO_SLUG) -> str:
+    return f"https://api.github.com/repos/{slug}/releases/latest"
+
+
+def releases_page_url(slug: str = REPO_SLUG) -> str:
+    return f"https://github.com/{slug}/releases"

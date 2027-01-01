@@ -1,0 +1,7 @@
+# Steam Hosts Sync (trimmed)
+#steam Start
+216.115.110.92  steamcommunity.com
+23.50.17.211    store.steampowered.com
+104.17.21.248   api.steampowered.com
+#steam End
+208.64.200.106  dmz.steampowered.com

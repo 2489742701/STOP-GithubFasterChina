@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ghaccel"
+version = "2.1.0"
+description = "GitHub / Steam 访问加速：干净 IP、DoH、DNS 的定时拉取、真网验证与 hosts 管理"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+authors = [{ name = "GitHub加速助手 Contributors" }]
+keywords = ["github", "hosts", "doh", "dns", "steam"]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+ghaccel = "ghaccel.cli:main"
+ghaccel-gui = "ghaccel.gui:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"

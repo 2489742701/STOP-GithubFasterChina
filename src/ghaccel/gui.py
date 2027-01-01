@@ -1,0 +1,369 @@
+"""Tkinter 图形界面（ghaccel-gui）。
+
+相对早期单文件版本的改动：
+- 数据来自 data/generated（由定时任务/CLI 维护），GUI 不再各自直连源站；
+- 后台线程取数 + ``root.after`` 回主线程，避免卡界面；
+- 写系统 hosts 走标记段替换（hosts_io.insert_block），不覆盖用户条目；
+- 去掉会误改网卡的"netsh 自动设 DNS"，只保留清缓存/Winsock 重置与只读诊断；
+- 更新检查指向本仓库（STOP-GithubFasterChina），不再是已废弃的旧名。
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import threading
+import webbrowser
+from datetime import datetime
+from pathlib import Path
+
+import tkinter as tk
+from tkinter import messagebox, scrolledtext, ttk
+
+from . import __version__, config, hosts_io, parsers, pipeline, verify
+
+
+def _run_win(command: list[str]) -> tuple[int, str]:
+    try:
+        proc = subprocess.run(command, capture_output=True, text=True, shell=False, timeout=60)
+        return proc.returncode, (proc.stdout or "") + (proc.stderr or "")
+    except Exception as exc:  # noqa: BLE001
+        return 1, repr(exc)
+
+
+class GitHubAccelApp:
+    def __init__(self, root: tk.Tk):
+        self.root = root
+        self.root.title(f"{config.APP_NAME} v{__version__}")
+        self.root.geometry("980x640")
+        self.root.minsize(900, 560)
+
+        self.sources = config.load_sources()
+        self.status_var = tk.StringVar(value="就绪")
+        self._build_topbar()
+        self._build_tabs()
+        self._load_preview()
+
+    # ------------------------------------------------------------ 界面骨架
+    def _build_topbar(self):
+        bar = ttk.Frame(self.root, padding=(10, 6))
+        bar.pack(fill=tk.X)
+        is_admin = hosts_io.is_admin()
+        admin_text = "管理员权限: 有" if is_admin else "管理员权限: 无（写入 hosts 会失败）"
+        ttk.Label(bar, text=f"{config.APP_NAME} v{__version__}", font=("Arial", 12, "bold")).pack(side=tk.LEFT)
+        ttk.Label(bar, text=admin_text,
+                  foreground="#2e7d32" if is_admin else "#c62828").pack(side=tk.LEFT, padx=(14, 0))
+        ttk.Button(bar, text="检查更新", command=self.check_updates).pack(side=tk.RIGHT)
+        ttk.Button(bar, text="打开备份目录",
+                   command=lambda: self._open_dir(hosts_io.backup_dir())).pack(side=tk.RIGHT, padx=6)
+
+    def _build_tabs(self):
+        nb = ttk.Notebook(self.root)
+        nb.pack(fill=tk.BOTH, expand=True, padx=10, pady=(0, 4))
+
+        self.tab_github = self._make_hosts_tab(nb, "GitHub", "github_hosts")
+        self.tab_steam = self._make_hosts_tab(nb, "Steam", "steam_hosts")
+        self.tab_net = self._make_net_tab(nb)
+        self.tab_about = self._make_about_tab(nb)
+        for tab, text in ((self.tab_github, "GitHub"), (self.tab_steam, "Steam"),
+                          (self.tab_net, "网络工具"), (self.tab_about, "关于")):
+            nb.add(tab, text=text)
+
+        status = ttk.Frame(self.root, padding=(10, 4))
+        status.pack(fill=tk.X, side=tk.BOTTOM)
+        ttk.Label(status, textvariable=self.status_var, foreground="#555").pack(side=tk.LEFT)
+
+    def _make_hosts_tab(self, nb, title: str, kind: str) -> ttk.Frame:
+        frame = ttk.Frame(nb, padding=10)
+        tools = ttk.Frame(frame)
+        tools.pack(fill=tk.X, pady=(0, 8))
+        ttk.Button(tools, text="获取最新数据", command=self.refresh_async).pack(side=tk.LEFT)
+        ttk.Button(tools, text="应用到系统 hosts", command=self.apply_async).pack(side=tk.LEFT, padx=6)
+        ttk.Button(tools, text="恢复原始 hosts",
+                   command=self.restore_original).pack(side=tk.LEFT)
+
+        text = scrolledtext.ScrolledText(frame, wrap=tk.NONE, font=("Consolas", 9))
+        text.pack(fill=tk.BOTH, expand=True)
+        setattr(self, f"text_{kind}", text)
+        ttk.Label(frame, text=f"数据来源: data/generated/{kind}.txt（由云端定时任务维护）",
+                  foreground="#777").pack(anchor=tk.W, pady=(6, 0))
+        return frame
+
+    def _make_net_tab(self, nb) -> ttk.Frame:
+        frame = ttk.Frame(nb, padding=10)
+        top = ttk.Frame(frame)
+        top.pack(fill=tk.X, pady=(0, 8))
+        ttk.Button(top, text="刷新 DNS 缓存", command=lambda: self.network_op("flush")).pack(side=tk.LEFT)
+        ttk.Button(top, text="重置 Winsock", command=lambda: self.network_op("winsock")).pack(side=tk.LEFT, padx=6)
+        ttk.Button(top, text="运行诊断", command=self.diagnose_async).pack(side=tk.LEFT, padx=6)
+        ttk.Button(top, text="复制 DNS 列表", command=self.copy_dns_list).pack(side=tk.RIGHT)
+        if os.name != "nt":
+            for child in top.winfo_children():
+                if isinstance(child, ttk.Button) and child.cget("text") != "复制 DNS 列表":
+                    child.configure(state="disabled")
+
+        notebook = ttk.Notebook(frame)
+        notebook.pack(fill=tk.BOTH, expand=True)
+        nb_doh = ttk.Frame(notebook, padding=6)
+        nb_dns = ttk.Frame(notebook, padding=6)
+
+        self.doh_list = ttk.Treeview(nb_doh, columns=("status", "answers", "latency"), show="headings")
+        for col, text in (("status", "状态"), ("answers", "解析结果"), ("latency", "延迟 ms")):
+            self.doh_list.heading(col, text=text)
+            self.doh_list.column(col, width=120)
+        self.doh_list.pack(fill=tk.BOTH, expand=True)
+
+        self.dns_list = ttk.Treeview(nb_dns, columns=("server", "status", "answers", "latency"),
+                                     show="headings")
+        for col, text in (("server", "服务器"), ("status", "状态"),
+                          ("answers", "解析结果"), ("latency", "延迟 ms")):
+            self.dns_list.heading(col, text=text)
+            self.dns_list.column(col, width=110)
+        self.dns_list.pack(fill=tk.BOTH, expand=True)
+
+        notebook.add(nb_doh, text="DoH 端点")
+        notebook.add(nb_dns, text="公共 DNS")
+        return frame
+
+    def _make_about_tab(self, nb) -> ttk.Frame:
+        frame = ttk.Frame(nb, padding=16)
+        info = [
+            (f"{config.APP_NAME} v{__version__}", ("Arial", 14, "bold")),
+            ("从公开源定时拉取干净 IP、DoH 与 DNS，并在你的网络里真网验证。", ("Arial", 10)),
+            ("", ("Arial", 6)),
+        ]
+        for text, font in info:
+            ttk.Label(frame, text=text, font=font, justify=tk.LEFT).pack(anchor=tk.W)
+        link = ttk.Label(frame, text=config.releases_page_url(), foreground="blue", cursor="hand2")
+        link.pack(anchor=tk.W, pady=(6, 0))
+        link.bind("<Button-1>", lambda _e: webbrowser.open(config.releases_page_url()))
+        ttk.Label(frame, text="许可: MIT （见 LICENSE）\n构建: GitHub Actions 云端构建 windows exe 并发 Release",
+                  foreground="#666").pack(anchor=tk.W, pady=(10, 0))
+        return frame
+
+    # ------------------------------------------------------------ 数据装载
+    def _load_preview(self):
+        for kind in ("github_hosts", "steam_hosts"):
+            path = config.GENERATED_FILES[kind]
+            widget = getattr(self, f"text_{kind}")
+            widget.delete("1.0", tk.END)
+            if path.exists():
+                widget.insert(tk.END, path.read_text(encoding="utf-8"))
+        self._refresh_net_lists()
+        self._update_status()
+
+    def _refresh_net_lists(self):
+        doh_doc = config.GENERATED_FILES["doh"]
+        dns_doc = config.GENERATED_FILES["dns"]
+        for tree, path, key in ((self.doh_list, doh_doc, "endpoints"), (self.dns_list, dns_doc, "servers")):
+            for row in tree.get_children():
+                tree.delete(row)
+        results = {}
+        for path in (doh_doc, dns_doc):
+            if path.exists():
+                try:
+                    doc = json.loads(path.read_text(encoding="utf-8"))
+                    for r in doc.get("results", []):
+                        results[r.get("id")] = r
+                except Exception:  # noqa: BLE001
+                    pass
+        if doh_doc.exists():
+            doc = json.loads(doh_doc.read_text(encoding="utf-8"))
+            for ep in doc.get("endpoints", []):
+                r = results.get(ep["id"], {})
+                self.doh_list.insert("", tk.END, values=(
+                    "OK" if r.get("ok") else "未测/失败", ",".join(r.get("answers", [])[:2]),
+                    r.get("latency_ms", "")))
+        if dns_doc.exists():
+            doc = json.loads(dns_doc.read_text(encoding="utf-8"))
+            for srv in doc.get("servers", []):
+                r = results.get(srv["id"], {})
+                self.dns_list.insert("", tk.END, values=(
+                    srv["server"], "OK" if r.get("ok") else "未测/失败",
+                    ",".join(r.get("ips", [])[:2]), r.get("latency_ms", "")))
+
+    def _update_status(self):
+        report = config.GENERATED_FILES["report"]
+        stamp = ""
+        if report.exists():
+            mtime = datetime.fromtimestamp(report.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S")
+            stamp = f"数据验证于 {mtime}"
+            try:
+                summary = json.loads(report.read_text(encoding="utf-8")).get("summary", {})
+                if summary:
+                    stamp += (f" | hosts 可达率 {summary.get('hosts_reachable_ratio', '-')} "
+                              f"DoH {summary.get('doh_ok_ratio', '-')} DNS {summary.get('dns_ok_ratio', '-')}")
+            except Exception:  # noqa: BLE001
+                pass
+        self.status_var.set(stamp or "尚未拉取数据")
+
+    # ------------------------------------------------------------ 异步动作
+    def _busy(self, message: str):
+        self.status_var.set(message)
+
+    def refresh_async(self):
+        self._busy("正在拉取并验证...")
+        threading.Thread(target=self._do_refresh, daemon=True).start()
+
+    def _do_refresh(self):
+        try:
+            result = pipeline.refresh(run_verify=True)
+            self.root.after(0, self._on_refreshed, result)
+        except Exception as exc:  # noqa: BLE001
+            self.root.after(0, messagebox.showerror, "刷新失败", repr(exc))
+
+    def _on_refreshed(self, result: dict):
+        self._load_preview()
+        missing = result.get("missing_required") or []
+        if missing:
+            messagebox.showwarning("数据不完整", f"缺少必需域名: {', '.join(missing)}")
+        elif not result.get("ok", True):
+            messagebox.showwarning("刷新异常", "部分源拉取失败，详见 data/generated/validation_report.json")
+        else:
+            self._busy("刷新完成")
+
+    def apply_async(self):
+        if not hosts_io.is_admin():
+            messagebox.showwarning("权限不足", "写系统 hosts 需要管理员/root 权限。")
+            return
+        if not messagebox.askyesno("确认应用", "将把数据写入系统 hosts（先自动备份，只替换本工具段落）。继续？"):
+            return
+        self._busy("正在写入 hosts...")
+        threading.Thread(target=self._do_apply, daemon=True).start()
+
+    def _do_apply(self):
+        try:
+            from .cli import cmd_apply
+            code = cmd_apply(argparse_namespace(what="both", hosts_path=None, dry_run=False))
+            self.root.after(0, self._on_applied, code)
+        except Exception as exc:  # noqa: BLE001
+            self.root.after(0, messagebox.showerror, "应用失败", repr(exc))
+
+    def _on_applied(self, code: int):
+        if code == 0:
+            self._busy("已写入 hosts（备份在 backup/ 目录）")
+        else:
+            self._busy(f"写入失败（code={code}）")
+
+    def restore_original(self):
+        original = hosts_io.backup_dir() / "hosts.original_backup"
+        if not original.exists():
+            messagebox.showwarning("无原始备份", "首次成功应用后才会生成原始备份。")
+            return
+        if messagebox.askyesno("确认恢复", "恢复从未被本工具修改的原始 hosts？"):
+            try:
+                hosts_io.restore(hosts_io.system_hosts_path(), original)
+                self._busy("已恢复原始 hosts")
+            except Exception as exc:  # noqa: BLE001
+                messagebox.showerror("恢复失败", repr(exc))
+
+    # ------------------------------------------------------------ 网络工具
+    def network_op(self, op: str):
+        if os.name != "nt":
+            messagebox.showinfo("仅 Windows", "该操作仅在 Windows 上可用。")
+            return
+        if not hosts_io.is_admin():
+            messagebox.showwarning("权限不足", "需要管理员权限。")
+            return
+        if op == "flush":
+            code, out = _run_win(["ipconfig", "/flushdns"])
+            messagebox.showinfo("刷新 DNS 缓存", (out or "完成").strip() or f"退出码 {code}")
+        elif op == "winsock":
+            if not messagebox.askyesno("确认重置", "重置 Winsock 后可能需要重启，继续？"):
+                return
+            code, out = _run_win(["netsh", "winsock", "reset"])
+            messagebox.showinfo("重置 Winsock", f"退出码 {code}\n{(out or '').strip()}")
+
+    def copy_dns_list(self):
+        doc = config.GENERATED_FILES["dns"]
+        if not doc.exists():
+            return
+        servers = [s["server"] for s in json.loads(doc.read_text(encoding="utf-8")).get("servers", [])]
+        self.root.clipboard_clear()
+        self.root.clipboard_append(", ".join(servers))
+        self._busy("已复制 DNS 列表到剪贴板")
+
+    def diagnose_async(self):
+        self._busy("正在当前网络做验证...")
+        threading.Thread(target=self._do_diagnose, daemon=True).start()
+
+    def _do_diagnose(self):
+        try:
+            cfg = config.load_sources()
+            entries: dict[str, list[str]] = {}
+            for name in ("github_hosts", "steam_hosts"):
+                path = config.GENERATED_FILES[name]
+                if path.exists():
+                    entries = parsers.merge_entries(entries, parsers.parse_hosts(path.read_text(encoding="utf-8")))
+            checked = verify.pick_checked_domains(cfg, entries)
+            report = verify.verify_all(cfg, entries, checked,
+                                       cfg.get("doh", {}).get("endpoints", []),
+                                       cfg.get("dns", {}).get("servers", []))
+            self.root.after(0, self._show_diagnosis, report)
+        except Exception as exc:  # noqa: BLE001
+            self.root.after(0, messagebox.showerror, "诊断失败", repr(exc))
+
+    def _show_diagnosis(self, report: dict):
+        config.GENERATED_FILES["report"].write_text(
+            json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        h, d, n = report["hosts"], report["doh"], report["dns"]
+        messagebox.showinfo("当前网络验证结果",
+                            f"hosts 可达: {h['reachable']}/{h['checked']}\n"
+                            f"DoH 可用: {d['ok']}/{d['total']}\n"
+                            f"DNS 可用: {n['ok']}/{n['total']}\n\n"
+                            f"报告: {config.GENERATED_FILES['report']}")
+
+    # ------------------------------------------------------------ 其它
+    def check_updates(self):
+        try:
+            payload = net_json(config.releases_api_url())
+            latest = str(payload.get("tag_name", "")).lstrip("v")
+            if latest and latest != __version__:
+                if messagebox.askyesno("发现新版本",
+                                       f"当前 v{__version__}，最新 v{latest}。\n前往下载页？"):
+                    webbrowser.open(config.releases_page_url())
+            else:
+                messagebox.showinfo("检查更新", f"已是最新版本 v{__version__}")
+        except Exception as exc:  # noqa: BLE001
+            messagebox.showerror("检查更新失败", repr(exc))
+
+    def _open_dir(self, path: Path):
+        try:
+            if os.name == "nt":
+                os.startfile(str(path))  # type: ignore[attr-defined]
+            elif sys.platform == "darwin":
+                subprocess.run(["open", str(path)])
+            else:
+                subprocess.run(["xdg-open", str(path)])
+        except Exception as exc:  # noqa: BLE001
+            messagebox.showerror("无法打开目录", repr(exc))
+
+
+def net_json(url: str) -> dict:
+    from . import net
+    return net.http_get_json(url)
+
+
+def argparse_namespace(**kwargs):
+    class _NS:
+        pass
+    ns = _NS()
+    for k, v in kwargs.items():
+        setattr(ns, k, v)
+    return ns
+
+
+def main() -> int:
+    if os.name == "nt" and not hosts_io.is_admin() and getattr(sys, "frozen", False):
+        import ctypes
+        ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, " ".join(sys.argv), None, 1)
+        return 0
+    root = tk.Tk()
+    GitHubAccelApp(root)
+    root.mainloop()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
