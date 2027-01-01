@@ -1,6 +1,4 @@
 """rescue（安全模式）测试：平台判断与外部执行全部打桩，不触碰真实系统。"""
-import shutil
-
 from ghaccel import rescue
 
 

@@ -36,7 +36,8 @@ def fetch(url: str, timeout: float = 12.0, retries: int = 3, backoff: float = 1.
             last_exc = exc
             if attempt < retries - 1:
                 time.sleep(backoff * (attempt + 1))
-    assert last_exc is not None
+    if last_exc is None:
+        raise RuntimeError("fetch called with zero attempts")
     raise last_exc
 
 

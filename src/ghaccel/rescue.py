@@ -18,7 +18,7 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .config import BACKUP_DIR_NAME, ORIGINAL_BACKUP_NAME
+from .config import ORIGINAL_BACKUP_NAME
 from .hosts_io import backup_dir, system_hosts_path
 
 try:
