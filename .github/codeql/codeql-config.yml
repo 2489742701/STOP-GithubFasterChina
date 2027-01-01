@@ -1,0 +1,4 @@
+# CodeQL 分析范围配置：只扫活代码。
+# _legacy/ 是 v2.0 旧单文件存档（README 明确其不再维护），扫描它只会产生与发布物无关的告警噪音。
+paths-ignore:
+  - "_legacy/**"

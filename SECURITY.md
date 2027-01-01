@@ -19,4 +19,4 @@
 
 ## 自动化评估
 
-每次 push/PR 与每周一定时运行：CodeQL 静态分析、bandit SAST（结果见 Security → Code scanning）、Dependabot 依赖漏洞告警。仓库同时启用 secret scanning 与 push protection，防止凭据入库。
+每次 push/PR 与每周一定时运行：CodeQL 静态分析、bandit SAST（结果见 Security → Code scanning）、Dependabot 依赖漏洞告警。CodeQL 通过 [`.github/codeql/codeql-config.yml`](.github/codeql/codeql-config.yml) 限定扫描范围，`_legacy/` 旧存档不参与，避免噪音淹没真实信号。仓库同时启用 secret scanning 与 push protection，防止凭据入库。
