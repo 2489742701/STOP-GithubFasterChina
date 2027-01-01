@@ -162,9 +162,23 @@ def cmd_gui(args) -> int:
     return gui_main()
 
 
+def cmd_doctor(args) -> int:
+    """一键自检：环境/数据文件/源可达性/DNS/DoH；--deep 追加完整验证。"""
+    from . import doctor
+    rep = doctor.collect(deep=args.deep, log=lambda *a: None)
+    if args.json:
+        print(json.dumps(rep, ensure_ascii=False, indent=2))
+    else:
+        print(doctor.render_text(rep), end="")
+    if args.output:
+        Path(args.output).write_text(
+            json.dumps(rep, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"报告已写入: {args.output}")
+    return 0
+
+
 def cmd_commit(args) -> int:
     """把 data/generated 的变更提交并推送（供定时任务使用）。"""
-    generated = config.GENERATED_DIR
     subprocess.run(["git", "add", "--", str(generated)], check=True)
     staged = subprocess.run(["git", "diff", "--cached", "--quiet"])
     if staged.returncode == 0:
@@ -213,6 +227,12 @@ def build_parser() -> argparse.ArgumentParser:
     c = sub.add_parser("commit", help="提交 data/generated 变更并推送")
     c.add_argument("--message", default=None)
     c.set_defaults(func=cmd_commit)
+
+    d = sub.add_parser("doctor", help="一键自检（可导出 JSON 供排查汇报）")
+    d.add_argument("--deep", action="store_true", help="追加完整真网验证（较慢）")
+    d.add_argument("--json", action="store_true", help="输出机器可读 JSON")
+    d.add_argument("--output", default=None, help="把 JSON 报告写入文件")
+    d.set_defaults(func=cmd_doctor)
 
     g = sub.add_parser("gui", help="启动图形界面")
     g.set_defaults(func=cmd_gui)

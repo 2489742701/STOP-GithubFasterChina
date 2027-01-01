@@ -10,7 +10,9 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
+import queue
 import subprocess
 import sys
 import threading
@@ -19,9 +21,23 @@ from datetime import datetime
 from pathlib import Path
 
 import tkinter as tk
-from tkinter import messagebox, scrolledtext, ttk
+from tkinter import filedialog, messagebox, scrolledtext, ttk
 
-from . import __version__, config, hosts_io, parsers, pipeline, verify
+from . import __version__, config, doctor, hosts_io, parsers, pipeline, verify
+
+
+class _TkQueueHandler(logging.Handler):
+    """把日志投递到队列，由主线程定时取用渲染（线程安全）。"""
+
+    def __init__(self, sink: queue.Queue):
+        super().__init__()
+        self.sink = sink
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            self.sink.put_nowait(self.format(record))
+        except Exception:  # noqa: BLE001
+            pass
 
 
 def _run_win(command: list[str]) -> tuple[int, str]:
@@ -33,17 +49,49 @@ def _run_win(command: list[str]) -> tuple[int, str]:
 
 
 class GitHubAccelApp:
-    def __init__(self, root: tk.Tk):
+    def __init__(self, root: tk.Tk, debug: bool = False):
         self.root = root
-        self.root.title(f"{config.APP_NAME} v{__version__}")
-        self.root.geometry("980x640")
-        self.root.minsize(900, 560)
+        self.debug = debug
+        self.last_report: dict | None = None
+        self._log_queue: queue.Queue = queue.Queue()
+        self._setup_logging()
+        root.title(f"{config.APP_NAME} v{__version__}" + (" [调试模式]" if debug else ""))
+        root.geometry("980x640")
+        root.minsize(900, 560)
 
         self.sources = config.load_sources()
         self.status_var = tk.StringVar(value="就绪")
         self._build_topbar()
         self._build_tabs()
         self._load_preview()
+        self.root.after(200, self._drain_log)
+
+    def _setup_logging(self):
+        level = logging.DEBUG if self.debug else logging.WARNING
+        root_logger = logging.getLogger()
+        root_logger.setLevel(level)
+        fmt = logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s", "%H:%M:%S")
+        if self.debug:
+            log_file = hosts_io.runtime_base() / "debug.log"
+            file_handler = logging.FileHandler(log_file, encoding="utf-8")
+            file_handler.setFormatter(fmt)
+            root_logger.addHandler(file_handler)
+            gui_handler = _TkQueueHandler(self._log_queue)
+            gui_handler.setFormatter(fmt)
+            root_logger.addHandler(gui_handler)
+            logging.info("调试模式已开启，日志文件: %s", log_file)
+
+    def _drain_log(self):
+        widget = getattr(self, "log_text", None)
+        if widget is not None:
+            while True:
+                try:
+                    line = self._log_queue.get_nowait()
+                except queue.Empty:
+                    break
+                widget.insert(tk.END, line + "\n")
+                widget.see(tk.END)
+        self.root.after(200, self._drain_log)
 
     # ------------------------------------------------------------ 界面骨架
     def _build_topbar(self):
@@ -65,9 +113,11 @@ class GitHubAccelApp:
         self.tab_github = self._make_hosts_tab(nb, "GitHub", "github_hosts")
         self.tab_steam = self._make_hosts_tab(nb, "Steam", "steam_hosts")
         self.tab_net = self._make_net_tab(nb)
+        self.tab_diag = self._make_diag_tab(nb)
         self.tab_about = self._make_about_tab(nb)
         for tab, text in ((self.tab_github, "GitHub"), (self.tab_steam, "Steam"),
-                          (self.tab_net, "网络工具"), (self.tab_about, "关于")):
+                          (self.tab_net, "网络工具"), (self.tab_diag, "诊断"),
+                          (self.tab_about, "关于")):
             nb.add(tab, text=text)
 
         status = ttk.Frame(self.root, padding=(10, 4))
@@ -258,6 +308,67 @@ class GitHubAccelApp:
             except Exception as exc:  # noqa: BLE001
                 messagebox.showerror("恢复失败", repr(exc))
 
+    # ------------------------------------------------------------ 诊断
+    def _make_diag_tab(self, nb) -> ttk.Frame:
+        frame = ttk.Frame(nb, padding=10)
+        tools = ttk.Frame(frame)
+        tools.pack(fill=tk.X, pady=(0, 8))
+        ttk.Button(tools, text="快速自检", command=lambda: self.doctor_async(False)).pack(side=tk.LEFT)
+        ttk.Button(tools, text="深度验证", command=lambda: self.doctor_async(True)).pack(side=tk.LEFT, padx=6)
+        ttk.Button(tools, text="复制 JSON", command=self.copy_report).pack(side=tk.LEFT, padx=6)
+        ttk.Button(tools, text="导出 JSON…", command=self.export_report).pack(side=tk.LEFT)
+
+        ttk.Label(frame, text="自检报告（可直接导出/复制给排查方）", font=("Arial", 9, "bold")).pack(anchor=tk.W)
+        self.report_text = scrolledtext.ScrolledText(frame, wrap=tk.WORD, font=("Consolas", 9))
+        self.report_text.pack(fill=tk.BOTH, expand=True, pady=(4, 8))
+
+        ttk.Label(frame, text="运行日志（调试模式）", font=("Arial", 9, "bold")).pack(anchor=tk.W)
+        self.log_text = scrolledtext.ScrolledText(frame, wrap=tk.NONE, font=("Consolas", 8),
+                                                  height=8, foreground="#333")
+        self.log_text.pack(fill=tk.BOTH, expand=False)
+        if not self.debug:
+            self.log_text.insert(tk.END, "非调试模式：日志仅 WARNING 以上且不落盘。\n"
+                                         "用 GithubFaster-Debug.exe 或 --debug 启动可看完整日志。\n")
+        return frame
+
+    def doctor_async(self, deep: bool):
+        self._busy("正在自检…")
+        threading.Thread(target=self._do_doctor, args=(deep,), daemon=True).start()
+
+    def _do_doctor(self, deep: bool):
+        try:
+            rep = doctor.collect(deep=deep, log=lambda *a: None)
+            self.root.after(0, self._show_report, rep)
+        except Exception as exc:  # noqa: BLE001
+            self.root.after(0, messagebox.showerror, "自检失败", repr(exc))
+
+    def _show_report(self, rep: dict):
+        self.last_report = rep
+        self.report_text.delete("1.0", tk.END)
+        self.report_text.insert(tk.END, doctor.render_text(rep))
+        self._busy("自检完成" + ("（深度）" if rep.get("deep_verification") else ""))
+
+    def copy_report(self):
+        if not self.last_report:
+            messagebox.showinfo("提示", "请先运行一次自检。")
+            return
+        self.root.clipboard_clear()
+        self.root.clipboard_append(json.dumps(self.last_report, ensure_ascii=False, indent=2))
+        self._busy("JSON 报告已复制到剪贴板")
+
+    def export_report(self):
+        if not self.last_report:
+            messagebox.showinfo("提示", "请先运行一次自检。")
+            return
+        path = filedialog.asksaveasfilename(
+            defaultextension=".json",
+            initialfile=f"ghaccel-report-{datetime.now():%Y%m%d-%H%M%S}.json",
+            filetypes=[("JSON", "*.json")])
+        if path:
+            Path(path).write_text(
+                json.dumps(self.last_report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            self._busy(f"报告已导出: {path}")
+
     # ------------------------------------------------------------ 网络工具
     def network_op(self, op: str):
         if os.name != "nt":
@@ -354,13 +465,19 @@ def argparse_namespace(**kwargs):
     return ns
 
 
-def main() -> int:
-    if os.name == "nt" and not hosts_io.is_admin() and getattr(sys, "frozen", False):
+def main(argv: list[str] | None = None) -> int:
+    args = list(sys.argv[1:] if argv is None else argv)
+    debug = "--debug" in args or (
+        getattr(sys, "frozen", False) and "debug" in Path(sys.executable).stem.lower())
+    # 正式（静默）版在 Windows 下自提权；调试版不自动提权，方便直接看日志排查
+    if (os.name == "nt" and not hosts_io.is_admin() and getattr(sys, "frozen", False)
+            and not debug):
         import ctypes
-        ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, " ".join(sys.argv), None, 1)
+        ctypes.windll.shell32.ShellExecuteW(None, "runas", sys.executable, " ".join(sys.argv),
+                                            None, 1)
         return 0
     root = tk.Tk()
-    GitHubAccelApp(root)
+    GitHubAccelApp(root, debug=debug)
     root.mainloop()
     return 0
 

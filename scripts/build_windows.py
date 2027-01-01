@@ -15,6 +15,23 @@ ROOT = Path(__file__).resolve().parents[1]
 APP = "GithubFaster"
 
 
+def _pyinstaller_args(name: str, console: bool) -> list[str]:
+    args = [
+        str(ROOT / "src" / "ghaccel" / "gui.py"),
+        "--onefile",
+        "--name", name,
+        "--paths", str(ROOT / "src"),
+        "--distpath", str(ROOT / "dist"),
+        "--workpath", str(ROOT / "build"),
+        "--specpath", str(ROOT / "build"),
+        "--clean",
+        "--noconfirm",
+    ]
+    if not console:
+        args.append("--noconsole")
+    return args
+
+
 def main() -> int:
     try:
         import PyInstaller  # noqa: F401
@@ -22,41 +39,31 @@ def main() -> int:
         print("PyInstaller 未安装，正在安装…")
         subprocess.run([sys.executable, "-m", "pip", "install", "pyinstaller>=6"], check=True)
 
-    dist = ROOT / "dist"
-    build = ROOT / "build"
-    for stale in (dist / f"{APP}.exe",):
-        if stale.exists():
-            stale.unlink()
-
     from PyInstaller.__main__ import run as pyi_run
 
-    args = [
-        str(ROOT / "src" / "ghaccel" / "gui.py"),
-        "--onefile",
-        "--noconsole",
-        "--name", APP,
-        "--paths", str(ROOT / "src"),
-        "--distpath", str(dist),
-        "--workpath", str(build),
-        "--specpath", str(build),
-        "--clean",
-        "--noconfirm",
-    ]
-    print("PyInstaller:", " ".join(args))
-    pyi_run(args)
-
-    exe = dist / f"{APP}.exe"
-    if not exe.exists():
-        print(f"构建失败：未找到 {exe}", file=sys.stderr)
-        return 1
+    dist = ROOT / "dist"
+    dist.mkdir(parents=True, exist_ok=True)
+    products = []
+    for name, console in ((APP, False), (f"{APP}-Debug", True)):
+        target = dist / f"{name}.exe"
+        if target.exists():
+            target.unlink()
+        args = _pyinstaller_args(name, console)
+        print(f"PyInstaller[{name}]:", " ".join(args))
+        pyi_run(args)
+        if not target.exists():
+            print(f"构建失败：未找到 {target}", file=sys.stderr)
+            return 1
+        products.append(target)
 
     # 随包分发数据目录（含 sources.json 与 generated 基线）
     bundled_data = dist / "data"
     if bundled_data.exists():
         shutil.rmtree(bundled_data)
     shutil.copytree(ROOT / "data", bundled_data)
-    size_mb = exe.stat().st_size / 1024 / 1024
-    print(f"OK: {exe} ({size_mb:.1f} MB) + {bundled_data}")
+    for p in products:
+        print(f"OK: {p} ({p.stat().st_size / 1024 / 1024:.1f} MB)")
+    print(f"OK: {bundled_data}")
     return 0
 
 

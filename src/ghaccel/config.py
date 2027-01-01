@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "GitHub加速助手"
-VERSION = "2.1.0"
+VERSION = "2.2.0"
 REPO_SLUG = "2489742701/STOP-GithubFasterChina"
 USER_AGENT = f"ghaccel/{VERSION} (+https://github.com/{REPO_SLUG})"
 

@@ -44,6 +44,7 @@ jobs:
           name: GithubFaster.exe
           path: |
             dist/GithubFaster.exe
+            dist/GithubFaster-Debug.exe
             dist/data/**
           if-no-files-found: error
 
@@ -65,4 +66,5 @@ jobs:
           generate_release_notes: true
           files: |
             dist/GithubFaster.exe
+            dist/GithubFaster-Debug.exe
             dist/data/sources.json

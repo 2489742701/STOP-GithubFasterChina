@@ -33,6 +33,20 @@ ghaccel apply           # 备份后写入系统 hosts（需管理员/root）
 ghaccel restore --list  # 查看备份
 ```
 
+## 调试模式（供本地排查 / agent 汇报）
+
+构建产物有两个 exe：`GithubFaster.exe`（日常用，无控制台）与 **`GithubFaster-Debug.exe`**（带控制台、DEBUG 级日志、写入 exe 同目录 `debug.log`、不自动提权）。GUI 内建「诊断」页：一键快速自检 / 深度验证，报告可**复制或导出 JSON**（`ghaccel-report-*.json`），直接贴给排查方即可。
+
+命令行等价用法：
+
+```bash
+ghaccel doctor                 # 人读版：环境/数据新鲜度/源站可达性/DoH/DNS 抽样
+ghaccel doctor --deep          # 追加完整真网验证（IP+TLS、全部 DoH/DNS）
+ghaccel doctor --json --output report.json   # 机器可读报告，供 agent 汇报
+```
+
+报告包含：OS/主机/Python/是否管理员、五份产物的存在性与年龄、各数据源 HTTP 可达性、DoH 与 DNS 抽样解析结果、最近一次完整验证的 summary。任何一项失败都会原样写出原因（如 `URLError(gaierror(...))`），不做粉饰。
+
 ## 开发（本地只做测试）
 
 ```bash
