@@ -40,6 +40,8 @@ CHECK_TITLES = {
     "report_summary": "最近验证报告摘要",
 }
 
+STATUS_MARKS = {"pass": "PASS", "fail": "FAIL", "warn": "WARN"}
+
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
@@ -320,7 +322,7 @@ def run_selftest(*, sources_file: Path | str | None = None, selftest_file: Path 
         "dns_probe": lambda: _check_dns(cfg, st_cfg, timeout),
         "tls_verify": lambda: _check_tls(cfg, st_cfg, gen, deep),
         "hosts_io": lambda: _check_hosts_io(st_cfg, cfg),
-        "rescue_config": lambda: _check_rescue_config(),
+        "rescue_config": _check_rescue_config,
         "report_summary": lambda: _check_report_summary(gen),
     }
     for cid in st_cfg.get("checks", list(CHECK_TITLES)):
@@ -388,7 +390,7 @@ def render_text(rep: dict) -> str:
     ]
     lines = list(head)
     for c in rep["checks"]:
-        mark = {"pass": "PASS", "fail": "FAIL", "warn": "WARN"}[c["status"]]
+        mark = STATUS_MARKS[c["status"]]
         lines.append(f"[{mark}] {c['title']}")
         d = c["details"]
         if c["id"] == "environment":
