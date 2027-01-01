@@ -40,6 +40,7 @@ CHECK_TITLES = {
     "report_summary": "最近验证报告摘要",
 }
 
+# nosec B105 - "PASS/FAIL/WARN" 是报告显示文案，不是凭据
 STATUS_MARKS = {"pass": "PASS", "fail": "FAIL", "warn": "WARN"}
 
 
