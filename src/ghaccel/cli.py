@@ -94,6 +94,14 @@ def cmd_status(args) -> int:
               f"{'有' if info['has_block'] else '无'} ({info['block_entries']} 条)")
     except FileNotFoundError:
         print("系统 hosts 不存在或不可读")
+    try:
+        from . import steam_proxy
+        sp = steam_proxy.status(steam_proxy.load_config())
+        print(f"Steam 反代段: {'有' if sp['hosts_block_present'] else '无'} | "
+              f"CA: {'已生成' if sp['ca_ready'] else '未生成'} | "
+              f"白名单 {len(sp['domains'])} 域 | 监听 {sp['listen']['host']}:{sp['listen']['port']}")
+    except Exception as exc:  # noqa: BLE001 - 状态展示失败不影响主信息
+        print(f"Steam 反代: 配置不可读（{exc!r}）")
     for key, path in config.GENERATED_FILES.items():
         if path.exists():
             mtime = datetime.fromtimestamp(path.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S")
