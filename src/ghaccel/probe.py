@@ -89,7 +89,7 @@ def tls_head_probe(ip: str, host: str, port: int = 443, timeout: float = 4.0,
         sock.connect((ip, port))
         if sni_mode == "with_sni":
             # CodeQL py/insecure-protocol 在此为已知有意行为：只判可达性与 SNI 行为，不判证书信任
-            # （Security 页对应告警 #76/#77 已按「won't fix」关闭，理由见 SECURITY.md）
+            # （Security 页按「won't fix」关闭；告警号会随该处代码改动而变，以 dismiss 记录为准，理由见 SECURITY.md）
             ssock = ctx.wrap_socket(sock, server_hostname=host)
         else:
             # 此态即「剥 SNI」探测，判据同上

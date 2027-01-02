@@ -185,9 +185,11 @@ def check_doh(url_template: str, name: str, timeout: float = 8.0) -> dict:
     ``application/json`` 会被它 400 掉（首轮云端实测取证），故按域名区分请求头。
     """
     from . import net  # 延迟导入，保持模块可独立测试
+    from urllib.parse import urlparse
 
     url = url_template.format(name=name)
-    headers = {"Accept": "application/dns-json"} if "cloudflare-dns.com" in url else None
+    headers = {"Accept": "application/dns-json"} \
+        if urlparse(url).hostname == "cloudflare-dns.com" else None
     started = time.perf_counter()
     try:
         payload = net.http_get_json(url, timeout=timeout, headers=headers)
