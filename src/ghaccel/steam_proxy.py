@@ -31,7 +31,7 @@ import re
 import socket
 import socketserver
 import ssl
-import subprocess
+import subprocess  # nosec B404 - 仅用于调用 openssl/powershell 固定命令
 import sys
 import threading
 from datetime import datetime, timezone
@@ -89,7 +89,7 @@ def _atomic_write_json(path: Path, doc: dict) -> None:
 
 # ------------------------------------------------------------------ 证书
 def _openssl(args: list[str], cwd: Path, timeout: float = 60.0) -> str:
-    proc = subprocess.run(["openssl", *args], cwd=str(cwd), capture_output=True,
+    proc = subprocess.run(["openssl", *args], cwd=str(cwd), capture_output=True,  # nosec B603 B607 - 固定程序与参数，无外部输入
                           text=True, timeout=timeout)
     if proc.returncode != 0:
         raise RuntimeError(f"openssl {' '.join(args)} 失败: {proc.stderr.strip()}")
@@ -98,7 +98,7 @@ def _openssl(args: list[str], cwd: Path, timeout: float = 60.0) -> str:
 
 def openssl_available() -> bool:
     try:
-        proc = subprocess.run(["openssl", "version"], capture_output=True, timeout=10)
+        proc = subprocess.run(["openssl", "version"], capture_output=True, timeout=10)  # nosec B603 B607 - 固定探测命令
         return proc.returncode == 0
     except (OSError, subprocess.SubprocessError):
         return False
@@ -180,7 +180,7 @@ def trust_ca(cfg: dict, log_fn=None) -> dict:
             ps = ["powershell", "-NoProfile", "-Command",
                   f"Import-Certificate -FilePath '{ca['ca_cert']}' "
                   f"-CertStoreLocation Cert:\\LocalMachine\\Root | Out-Null"]
-            proc = subprocess.run(ps, capture_output=True, text=True, timeout=60)
+            proc = subprocess.run(ps, capture_output=True, text=True, timeout=60)  # nosec B603 B607 - 固定 PowerShell 命令，路径来自本机 CA 文件
             if proc.returncode == 0:
                 return {"ok": True, "installed": True, "hint": "已尝试导入 LocalMachine\\Root"}
         except (OSError, subprocess.SubprocessError) as exc:
@@ -232,8 +232,9 @@ def load_upstream_pool(gen_dir=None) -> dict[str, list[str]]:
                 ips += [r["ip"] for r in (block.get("selected_upstreams") or []) if r.get("ip")]
                 if ips:
                     pool[domain.lower().rstrip(".")] = ips
-        except (OSError, ValueError):
-            pass
+        except (OSError, ValueError) as exc:
+            # 旧产物损坏不该让测速/代理崩溃，留痕即可
+            log.debug("[steam-proxy] 读取地址池产物失败（忽略）: %r", exc)
     for domain, ip in pinned.items():
         pool.setdefault(domain.lower().rstrip("."), [])
         if ip not in pool[domain.lower().rstrip(".")]:
@@ -503,8 +504,8 @@ def status(cfg: dict | None = None) -> dict:
     current = ""
     try:
         current = hosts_io.read_system_hosts()
-    except OSError:
-        pass
+    except OSError as exc:
+        log.debug("[steam-proxy] 读取系统 hosts 失败: %r", exc)
     return {
         "listen": {"host": cfg.get("listen_host"), "port": cfg.get("listen_port")},
         "domains": list(cfg["domains"]),
