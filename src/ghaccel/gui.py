@@ -23,7 +23,8 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, scrolledtext, ttk
 
-from . import __version__, config, doctor, hosts_io, parsers, pipeline, rescue, selftest, verify
+from . import (__version__, config, dns_boost, doctor, hosts_io, parsers, pipeline,
+               rescue, selftest, verify)
 
 
 class _TkQueueHandler(logging.Handler):
@@ -67,6 +68,11 @@ class GitHubAccelApp:
         self._testing = False
         self._build_topbar()
         self._build_tabs()
+        if hasattr(self, "dns_status_var"):
+            try:
+                self._refresh_dns_status()
+            except Exception:  # noqa: BLE001 - 状态展示失败不阻塞界面
+                pass
         self._load_preview()
         self.root.after(200, self._drain_log)
 
@@ -131,8 +137,9 @@ class GitHubAccelApp:
         self.tab_github = self._make_hosts_tab(nb, "GitHub", "github_hosts")
         self.tab_steam = self._make_hosts_tab(nb, "Steam", "steam_hosts")
         self.tab_net = self._make_net_tab(nb)
+        self.tab_dns = self._make_dns_tab(nb)
         tabs = [(self.tab_github, "GitHub"), (self.tab_steam, "Steam"),
-                (self.tab_net, "网络工具")]
+                (self.tab_net, "网络工具"), (self.tab_dns, "🌐 DNS 加速")]
         if self.debug:
             self.tab_test = self._make_selftest_tab(nb)
             tabs.append((self.tab_test, "🧪 开始测试"))
@@ -331,6 +338,96 @@ class GitHubAccelApp:
                 messagebox.showerror("恢复失败", repr(exc))
 
     # ------------------------------------------------------------ 诊断
+    # ------------------------------------------------------------ DNS 加速（窄隧道）
+    def _make_dns_tab(self, nb) -> ttk.Frame:
+        frame = ttk.Frame(nb, padding=10)
+        info = ("窄隧道只做 DNS/IP 定向加速：本地解析器把 GitHub / Steam 域名解析到已验证的干净 IP，\n"
+                "其余域名走干净的公共 DNS。不转发流量、不设全局代理，可一键停用并还原系统 DNS。\n"
+                "（边界说明：Windows 无「按进程指定 DNS」的原生能力，「只对 GitHub/Steam 生效」靠解析结果实现。）")
+        ttk.Label(frame, text=info, wraplength=780, justify=tk.LEFT).pack(anchor=tk.W)
+        self.dns_status_var = tk.StringVar(value="正在读取状态…")
+        ttk.Label(frame, textvariable=self.dns_status_var,
+                  font=("Arial", 11, "bold")).pack(anchor=tk.W, pady=(10, 4))
+        btns = ttk.Frame(frame)
+        btns.pack(anchor=tk.W)
+        ttk.Button(btns, text="启用窄隧道",
+                   command=self.dns_enable_async).pack(side=tk.LEFT)
+        ttk.Button(btns, text="停用并还原 DNS",
+                   command=self.dns_disable_async).pack(side=tk.LEFT, padx=8)
+        self.dns_text = scrolledtext.ScrolledText(frame, wrap=tk.WORD,
+                                                 font=("Consolas", 9), height=12)
+        self.dns_text.pack(fill=tk.BOTH, expand=True, pady=(8, 0))
+        return frame
+
+    def _refresh_dns_status(self):
+        try:
+            st = dns_boost.status()
+        except Exception as exc:  # noqa: BLE001
+            self.dns_status_var.set(f"状态读取失败: {exc!r}")
+            return
+        listen = st.get("listen", {})
+        if st.get("enabled"):
+            txt = (f"已启用：udp://{listen.get('host')}:{listen.get('port')}｜"
+                   f"固定干净 IP {st.get('pinned_count', 0)} 个域名｜"
+                   f"上游公共 DNS {len(st.get('upstream_dns', []))} 个")
+        else:
+            txt = (f"未启用（待命：固定干净 IP {st.get('pinned_count', 0)} 个域名；"
+                   f"系统 DNS 未被本工具修改）")
+        self.dns_status_var.set(txt)
+        self.dns_text.delete("1.0", tk.END)
+        self.dns_text.insert(tk.END, json.dumps(st, ensure_ascii=False, indent=2) + "\n")
+
+    def dns_enable_async(self):
+        if getattr(self, "_dns_busy", False):
+            return
+        self._dns_busy = True
+        self._busy("正在启用窄隧道（先自检解析器，通过后侧切系统 DNS）…")
+        threading.Thread(target=self._do_dns_enable, daemon=True).start()
+
+    def _do_dns_enable(self):
+        try:
+            rep = dns_boost.enable(log_fn=lambda m: self._test_queue.put(m))
+            self.root.after(0, self._show_dns_enable, rep)
+        except Exception as exc:  # noqa: BLE001
+            self._dns_busy = False
+            self.root.after(0, messagebox.showerror, "启用窄隧道失败", repr(exc))
+
+    def _show_dns_enable(self, rep: dict):
+        self._dns_busy = False
+        self.dns_text.delete("1.0", tk.END)
+        self.dns_text.insert(tk.END, dns_boost.render_text(rep))
+        self._refresh_dns_status()
+        self._busy("窄隧道：" + ("已启用" if rep.get("ok") else "启用失败"))
+        if not rep.get("ok"):
+            messagebox.showwarning(
+                "窄隧道启用失败",
+                "系统 DNS 未做改动（安全顺序：解析器自检通过才会切换）。\n\n"
+                f"{rep.get('error')}")
+
+    def dns_disable_async(self):
+        if getattr(self, "_dns_busy", False):
+            return
+        self._dns_busy = True
+        self._busy("正在停用窄隧道并还原系统 DNS…")
+        threading.Thread(target=self._do_dns_disable, daemon=True).start()
+
+    def _do_dns_disable(self):
+        try:
+            rep = dns_boost.disable(log_fn=lambda m: self._test_queue.put(m))
+            self.root.after(0, self._show_dns_disable, rep)
+        except Exception as exc:  # noqa: BLE001
+            self._dns_busy = False
+            self.root.after(0, messagebox.showerror, "停用窄隧道失败", repr(exc))
+
+    def _show_dns_disable(self, rep: dict):
+        self._dns_busy = False
+        self.dns_text.delete("1.0", tk.END)
+        self.dns_text.insert(tk.END, dns_boost.render_text(rep))
+        self._refresh_dns_status()
+        self._busy("窄隧道：" + ("已停用" if rep.get("ok") else "停用异常"))
+        if not rep.get("ok"):
+            messagebox.showerror("停用窄隧道异常", "请改用「⚠ 紧急恢复」或手动检查网络连接属性。")
+
     # ------------------------------------------------------------ 自动化测试（开发者模式）
     def _make_selftest_tab(self, nb) -> ttk.Frame:
         frame = ttk.Frame(nb, padding=10)

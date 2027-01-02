@@ -6,6 +6,8 @@
   status   查看系统 hosts 与数据产物状态
   apply    把生成的 hosts 段写入系统 hosts（自动备份、只替换本工具段落）
   restore  恢复备份 / 原始 hosts
+  rescue   紧急恢复（安全模式），网络被搞断时一键拉回
+  dns      窄隧道（DNS/IP 定向加速）：status / on / off，不转发流量、不设全局代理
   selftest 一键自动化测试（可用性/取数/状态码/报错），打印报告
   gui      启动图形界面（正式版 / 开发者模式）
 """
@@ -206,6 +208,34 @@ def cmd_selftest(args) -> int:
     return 0 if rep["summary"]["ok"] else 1
 
 
+def cmd_dns(args) -> int:
+    """窄隧道（DNS/IP 定向加速）开关：status / on / off。"""
+    import time as _time
+    from . import dns_boost
+    if args.action == "status":
+        rep = dns_boost.status()
+        print(json.dumps(rep, ensure_ascii=False, indent=2))
+        return 0
+    if args.action == "on":
+        rep = dns_boost.enable(log_fn=lambda m: print(m, flush=True))
+        print(dns_boost.render_text(rep), end="")
+        if not rep.get("ok"):
+            return 1
+        listen = (dns_boost.status() or {}).get("listen", {})
+        print(f"窄隧道运行中：udp://{listen.get('host')}:{listen.get('port')}（Ctrl+C 停止并恢复系统 DNS）")
+        try:
+            while True:
+                _time.sleep(1)
+        except KeyboardInterrupt:
+            print("\n正在停用…")
+        off = dns_boost.disable(log_fn=lambda m: print(m, flush=True))
+        print(dns_boost.render_text(off), end="")
+        return 0 if off.get("ok") else 1
+    off = dns_boost.disable(log_fn=lambda m: print(m, flush=True))
+    print(dns_boost.render_text(off), end="")
+    return 0 if off.get("ok") else 1
+
+
 def cmd_commit(args) -> int:
     """把 data/generated 的变更提交并推送（供定时任务使用）。"""
     subprocess.run(["git", "add", "--", str(generated)], check=True)
@@ -267,6 +297,10 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--hosts-path", default=None)
     r.add_argument("--json", action="store_true")
     r.set_defaults(func=cmd_rescue)
+
+    d = sub.add_parser("dns", help="窄隧道（DNS/IP 定向加速）：status / on / off")
+    d.add_argument("action", choices=["status", "on", "off"])
+    d.set_defaults(func=cmd_dns)
 
     t = sub.add_parser("selftest", help="一键自动化测试（可用性/取数/状态码/报错），打印报告")
     t.add_argument("--deep", action="store_true", help="追加完整真网验证（较慢）")

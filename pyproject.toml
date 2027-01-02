@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ghaccel"
-version = "2.4.0"
+version = "2.5.0"
 description = "GitHub / Steam 访问加速：干净 IP、DoH、DNS 的定时拉取、真网验证与 hosts 管理"
 readme = "README.md"
 requires-python = ">=3.9"

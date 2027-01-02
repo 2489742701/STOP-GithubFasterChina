@@ -2,6 +2,12 @@
 
 把「GitHub / Steam 访问加速」重做了一条可验证的数据管线：**定时从公开源拉取干净的 IP、DoH 端点与公共 DNS，在当前网络里真网验证，有变化就自动提交回仓库**。图形客户端只负责使用这些数据（备份 → 写入 hosts → 恢复），构建也全部在云端 Actions 完成。
 
+[![build](https://github.com/2489742701/STOP-GithubFasterChina/actions/workflows/build.yml/badge.svg)](https://github.com/2489742701/STOP-GithubFasterChina/actions/workflows/build.yml)
+[![security](https://github.com/2489742701/STOP-GithubFasterChina/actions/workflows/security.yml/badge.svg)](https://github.com/2489742701/STOP-GithubFasterChina/actions/workflows/security.yml)
+[![refresh-data](https://github.com/2489742701/STOP-GithubFasterChina/actions/workflows/refresh.yml/badge.svg)](https://github.com/2489742701/STOP-GithubFasterChina/actions/workflows/refresh.yml)
+
+仓库地址：<https://github.com/2489742701/STOP-GithubFasterChina>
+
 ## 数据是怎么来的
 
 1. 外部数据一律声明在 [`data/sources.json`](data/sources.json)（源站 URL、镜像、解析标记、必需域名、DoH/DNS 清单），代码只做通用解析，不硬编码源地址。
@@ -33,6 +39,8 @@ ghaccel fetch           # 拉取并验证（本地也会跑真网验证）
 ghaccel apply --dry-run # 预览将要写入的 hosts 段落
 ghaccel apply           # 备份后写入系统 hosts（需管理员/root）
 ghaccel restore --list  # 查看备份
+ghaccel dns status       # 窄隧道状态（DNS/IP 定向加速）
+ghaccel dns on           # 启用：先自检解析器，通过后侧系统 DNS 指向本机；Ctrl+C 停用还原
 ```
 
 ## hosts 备份与一键还原
@@ -57,6 +65,17 @@ ghaccel restore         # 从备份列表里选一份还原
 4. **网络复位**——把所有在线网卡的 IPv4 DNS 改回 DHCP、`netsh winsock reset`、`ipconfig /flushdns`。
 
 动作清单不是硬编码在代码里：进程名、注册表键、命令全部写在 [`data/rescue.json`](data/rescue.json)，增删客户端只需改这个 JSON。执行结果逐项 OK/FAIL 展示（代理进程「没在跑」不算失败）；非 Windows 下是安全空操作，不会乱改东西。需管理员权限。
+
+## 窄隧道（DNS/IP 定向加速）
+
+不做全局代理（也不做 TUN）——那条路容易把整台机器的流量劫走、出问题时难收场。这里的「隧道」只做 **DNS 解析层的定向**：
+
+- GUI 新页「**🌐 DNS 加速**」（正式版也有），命令行 `ghaccel dns status | on | off`；
+- 启用后本机起一个 UDP 解析器（默认 `udp://127.0.0.1:53`，见 [`data/dns_boost.json`](data/dns_boost.json)），**GitHub / Steam 域名直接应答「已验证干净 IP」**（固定表来自 `data/generated/`，即云端 Action 真网验证后的产物），其余域名用同样经过验证的公共 DNS 递归解析；
+- 然后把在线网卡的系统 DNS 指向 `127.0.0.1`。**安全顺序：先把解析器跑起来并自检（`self_test_domains` 必须全部解析成功）才动系统 DNS**；任何一步失败都不改设置，所以不会出现「切了 DNS 但解析器不可用」的断网窗口；
+- 停用时按启用前的备份原样恢复（DHCP 或静态地址列表），并停掉解析器；与「⚠ 紧急恢复」互补（后者会把 DNS 一并拉回 DHCP）。
+
+配置（上游 DNS、端口、自检域名、额外固定域名）全在 `data/dns_boost.json`。如实说明边界：Windows 没有「按进程指定 DNS」的原生能力，所以它影响的是系统 DNS 指向（只改解析结果，不改路由）；「只对 GitHub/Steam 生效」是通过**只有这些域名返回干净 IP** 实现的。Steam 主加速仍由 hosts 段承担（见上）。
 
 ## 调试模式（供本地排查 / agent 汇报）
 
@@ -101,11 +120,21 @@ ghaccel selftest --deep     # 追加完整真网验证（较慢）
 
 测试清单、期望状态码、抽样数量、是否演练 hosts 写入全部软编码在 [`data/selftest.json`](data/selftest.json)：关掉某项检查、改抽样数、放宽状态码范围，都只改这个文件不动代码。hosts 写入演练默认在临时目录进行（`mode: dry_run`），绝不碰真实系统 hosts。
 
+## 怎么测试（拉到仓库后）
+
+拿到代码或 exe 后，按你想测的深度选一条：
+
+1. **最快**——双击 `GithubFaster-Debug.exe`（开发者模式），点「**🧪 开始测试**」→ 等它跑完十项 → 「复制文本报告」，把整段发给维护者/agent。报告里逐条有状态码、取数结果和报错原文。
+2. **命令行**——解压/克隆后 `pip install -e .`，然后 `ghaccel selftest --json --output report.json`（无 GUI 环境同样适用）。退出码 0 = 无失败项。
+3. **代码级回归**——`pytest -q`（47 项离线单元测试，不触网）；云端每次 push/PR 自动跑同一套，并额外做 Windows 双 exe 打包与 CodeQL/bandit 扫描，结论看顶部徽章或 Actions 页。
+
+一句话判据：**「开始测试」结论行显示 `OK（无失败项）` 即全通**；出现 FAIL/WARN 时，报告末尾「报错信息汇总」直接给出定位原文。
+
 ## 开发（本地只做测试）
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                # 34 项单元测试，全部离线（网络/平台/注册表均打桩）
+pytest -q                # 47 项单元测试，全部离线（网络/平台/注册表均打桩）
 python -m compileall src scripts
 ```
 
