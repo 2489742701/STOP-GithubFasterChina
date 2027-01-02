@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027-01-02T11:07:47+00:00",
+  "updated_at": "2027-01-02T12:28:19+00:00",
   "endpoints": [
     {
       "id": "alidns",
@@ -31,27 +31,27 @@
         "140.82.121.4"
       ],
       "status": 0,
-      "latency_ms": 117.4,
+      "latency_ms": 182.7,
       "error": null
     },
     {
       "id": "dohpub",
       "ok": true,
       "answers": [
-        "20.6.7.17"
+        "140.82.112.4"
       ],
       "status": 0,
-      "latency_ms": 6376.1,
+      "latency_ms": 533.2,
       "error": null
     },
     {
       "id": "google",
       "ok": true,
       "answers": [
-        "140.82.114.4"
+        "140.82.114.3"
       ],
       "status": 0,
-      "latency_ms": 63.1,
+      "latency_ms": 55.4,
       "error": null
     },
     {
@@ -61,7 +61,7 @@
         "140.82.114.4"
       ],
       "status": 0,
-      "latency_ms": 26.5,
+      "latency_ms": 23.6,
       "error": null
     }
   ]
