@@ -76,18 +76,26 @@ def _check_environment(dev: bool) -> dict:
 
 
 def _check_files(gen: Path) -> dict:
-    rows, missing = {}, []
-    for key, name in (("github_hosts", "github_hosts.txt"), ("steam_hosts", "steam_hosts.txt"),
-                      ("doh", "doh_servers.json"), ("dns", "dns_servers.json"),
-                      ("report", "validation_report.json")):
+    required = (("github_hosts", "github_hosts.txt"), ("steam_hosts", "steam_hosts.txt"),
+                ("doh", "doh_servers.json"), ("dns", "dns_servers.json"),
+                ("report", "validation_report.json"))
+    optional = (("steam_upstreams", "steam_upstreams.json"),)
+    rows, missing, optional_missing = {}, [], []
+    for key, name in required + optional:
         p = gen / name
         age = round(time.time() - p.stat().st_mtime, 1) if p.exists() else None
         rows[key] = {"name": name, "exists": p.exists(),
-                     "size": p.stat().st_size if p.exists() else None, "age_sec": age}
+                     "size": p.stat().st_size if p.exists() else None, "age_sec": age,
+                     "optional": (key, name) in optional}
         if not p.exists():
-            missing.append(key)
+            if (key, name) in optional:
+                optional_missing.append(key)
+                rows[key]["missing_note"] = "可选产物：由 fetch 的 Steam 地址池探测生成，缺失不影响基本使用"
+            else:
+                missing.append(key)
     err = ("缺失产物: " + ", ".join(missing)) if missing else None
-    return _check("files", "fail" if missing else "pass", rows, err)
+    status = "fail" if missing else ("warn" if optional_missing else "pass")
+    return _check("files", status, rows, err)
 
 
 def _http_verdict(status, expected, accept_range) -> str:

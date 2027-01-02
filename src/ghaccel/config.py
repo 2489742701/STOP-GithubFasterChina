@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "GitHub加速助手"
-VERSION = "2.5.0"
+VERSION = "2.6.0"
 REPO_SLUG = "2489742701/STOP-GithubFasterChina"
 USER_AGENT = f"ghaccel/{VERSION} (+https://github.com/{REPO_SLUG})"
 
@@ -56,6 +56,7 @@ GENERATED_FILES = {
     "doh": GENERATED_DIR / "doh_servers.json",
     "dns": GENERATED_DIR / "dns_servers.json",
     "report": GENERATED_DIR / "validation_report.json",
+    "steam_upstreams": GENERATED_DIR / "steam_upstreams.json",
 }
 
 # 写入系统 hosts 时使用的包裹标记：重复应用只替换本段，不碰用户其它内容

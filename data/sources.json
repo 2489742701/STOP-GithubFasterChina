@@ -43,7 +43,21 @@
         ],
         "required_domains": ["steamcommunity.com"]
       }
-    ]
+    ],
+    "probe": {
+      "_comment": "类 Steam++ 的『干净地址发现』：DoH 发现候选 → TCP/TLS 两态探测（带 SNI / 不带 SNI）→ HEAD 状态码校验 → 按延迟选优。Action 只做地址发现，不做反代；全失败沿用上一版，永不清空。",
+      "enabled": true,
+      "doh_endpoints": ["alidns", "dohpub", "google", "cloudflare"],
+      "concurrency": 8,
+      "timeout_sec": 4.0,
+      "port": 443,
+      "samples_per_ip": 2,
+      "top_k_per_domain": 3,
+      "max_candidates_per_domain": 8,
+      "sni_modes": ["with_sni", "no_sni"],
+      "accept_status": [200, 399],
+      "fallback_keep_previous": true
+    }
   },
   "doh": {
     "probe_domain": "github.com",

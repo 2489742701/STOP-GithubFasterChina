@@ -1,7 +1,7 @@
 """命令行入口：``python -m ghaccel <command>`` / 安装后 ``ghaccel <command>``。
 
 子命令：
-  fetch    拉取干净 IP/DoH/DNS，验证并更新 data/generated（定时任务用）
+  fetch    拉取干净 IP/DoH/DNS（含 Steam 地址池 SNI 两态探测），验证并更新 data/generated（定时任务用）
   verify   对当前网络做一次真网验证（可重复运行，结果落盘）
   status   查看系统 hosts 与数据产物状态
   apply    把生成的 hosts 段写入系统 hosts（自动备份、只替换本工具段落）
@@ -26,6 +26,12 @@ from . import __version__, config, hosts_io, parsers, pipeline, verify
 def _print_step(result: dict) -> None:
     for step in result.get("steps", []):
         mark = "OK " if step.get("ok") else "FAIL"
+        if step.get("kind") == "steam-probe":
+            extra = (f" domains={step.get('domains')} hosts={step.get('hosts_selected')} "
+                     f"upstreams={step.get('upstreams_selected')} "
+                     f"fallback={step.get('fallback_domains') or '-'}")
+            print(f"  [{mark}] {step['kind']}{extra}")
+            continue
         extra = f" entries={step['entries']}" if step.get("ok") else f" error={step.get('error')}"
         print(f"  [{mark}] {step['kind']}/{step.get('id')} <- {step.get('url', '')}{extra}")
     missing = result.get("missing_required") or []

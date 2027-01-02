@@ -19,7 +19,8 @@
 | 文件 | 含义 |
 | --- | --- |
 | `data/generated/github_hosts.txt` | 干净 IP 的 GitHub hosts 段（含来源与时间注释） |
-| `data/generated/steam_hosts.txt` | Steam hosts 段 |
+| `data/generated/steam_hosts.txt` | Steam hosts 段（真网验证过的 IP 优先） |
+| `data/generated/steam_upstreams.json` | Steam 地址池：候选 IP 的 SNI 两态探测读数 + 选出的 hosts/upstreams（类 Steam++ 的地址发现） |
 | `data/generated/doh_servers.json` | DoH 端点清单 + 本次可用性/延迟/解析结果 |
 | `data/generated/dns_servers.json` | 公共 DNS 清单 + 每个服务器对各探测域的解析结果 |
 | `data/generated/validation_report.json` | 完整验证报告（环境、逐项结果、可达率） |
@@ -77,6 +78,22 @@ ghaccel restore         # 从备份列表里选一份还原
 
 配置（上游 DNS、端口、自检域名、额外固定域名）全在 `data/dns_boost.json`。如实说明边界：Windows 没有「按进程指定 DNS」的原生能力，所以它影响的是系统 DNS 指向（只改解析结果，不改路由）；「只对 GitHub/Steam 生效」是通过**只有这些域名返回干净 IP** 实现的。Steam 主加速仍由 hosts 段承担（见上）。
 
+## Steam 地址池（类 Steam++：只做地址发现）
+
+参考 [Steam++（Watt Toolkit）](https://steampp.net/) 的思路，但**不照搬它的反代引擎**——那需要常驻本地代理 + 自签根证书做中间人，风险与成本都高一档。这里只做 Action 擅长的这一半：**定时发现、探测、筛选并发布干净地址**，本地按需消费。
+
+每次 `ghaccel fetch`（含定时任务）多做一步：
+
+1. **候选发现**——用多个 DoH 端点解析 16 个 Steam 域名，与 hosts 源给出的 IP 取并集；
+2. **两态探测**——同一候选 IP 分别以「带 SNI」「不带 SNI」做 TLS 握手，再发 HEAD（带 Host 头）读状态码；握手通且状态码落在可接受区间才算可用；
+3. **选优**——产出两个池子：`selected_hosts`（正常带 SNI 直连，用于 hosts/窄隧道固定表）与 `selected_upstreams`（只靠 Host 路由、可剥 SNI，留给未来的本地反代或本地二次测速），各自按延迟取前 N；
+4. **阻断指纹**——某候选若「带 SNI 失败、不带 SNI 成功」，该域标记 `sni_blocking_suspected`：这正是 SNI 层阻断的特征信号，也是判断「需不需要上本地反代」的实证依据；
+5. **保底**——某域全部候选失败时沿用上一版选择（`fallback: true`），**永不把池子清空**。
+
+产物 `data/generated/steam_upstreams.json`（schema `ghaccel.steam_upstreams.v1`）带环境字段，读数属于跑它的那个网络。消费路径：已验证 IP 会排在 `steam_hosts.txt` 前面（hosts 每域只取首个），并被窄隧道固定表优先采用（`load_pinned_from_generated` 优先级：地址池 > github_hosts > steam_hosts）。
+
+两个如实提醒：Action 出口 IP 测出的最优 IP 未必是你家网络的最优 IP，需要严格代表你家时用手动触发的 `self-hosted-win` 或本地跑 `ghaccel fetch`；如果 `sni_blocking_suspected` 真的出现，才值得进入下一阶段——本地小型反代（白名单 + 动态证书），那是独立一段工程，本版本未实现。探测本身只握手 + 读状态行，不下载内容、不装证书（详见 [SECURITY.md](SECURITY.md)）。所有参数在 [`data/sources.json`](data/sources.json) 的 `steam.probe`：关掉它只需 `"enabled": false`。
+
 ## 调试模式（供本地排查 / agent 汇报）
 
 构建产物有两个 exe：`GithubFaster.exe`（日常用，无控制台）与 **`GithubFaster-Debug.exe`**（带控制台、DEBUG 级日志、写入 exe 同目录 `debug.log`、不自动提权）。GUI 内建「诊断」页：一键快速自检 / 深度验证，报告可**复制或导出 JSON**（`ghaccel-report-*.json`），直接贴给排查方即可。
@@ -126,7 +143,7 @@ ghaccel selftest --deep     # 追加完整真网验证（较慢）
 
 1. **最快**——双击 `GithubFaster-Debug.exe`（开发者模式），点「**🧪 开始测试**」→ 等它跑完十项 → 「复制文本报告」，把整段发给维护者/agent。报告里逐条有状态码、取数结果和报错原文。
 2. **命令行**——解压/克隆后 `pip install -e .`，然后 `ghaccel selftest --json --output report.json`（无 GUI 环境同样适用）。退出码 0 = 无失败项。
-3. **代码级回归**——`pytest -q`（47 项离线单元测试，不触网）；云端每次 push/PR 自动跑同一套，并额外做 Windows 双 exe 打包与 CodeQL/bandit 扫描，结论看顶部徽章或 Actions 页。
+3. **代码级回归**——`pytest -q`（58 项离线单元测试，不触网）；云端每次 push/PR 自动跑同一套，并额外做 Windows 双 exe 打包与 CodeQL/bandit 扫描，结论看顶部徽章或 Actions 页。
 
 一句话判据：**「开始测试」结论行显示 `OK（无失败项）` 即全通**；出现 FAIL/WARN 时，报告末尾「报错信息汇总」直接给出定位原文。
 
@@ -134,7 +151,7 @@ ghaccel selftest --deep     # 追加完整真网验证（较慢）
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                # 47 项单元测试，全部离线（网络/平台/注册表均打桩）
+pytest -q                # 58 项单元测试，全部离线（网络/平台/注册表均打桩）
 python -m compileall src scripts
 ```
 

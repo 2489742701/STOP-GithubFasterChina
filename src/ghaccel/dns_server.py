@@ -169,10 +169,34 @@ class LocalResolver(threading.Thread):
 
 
 def load_pinned_from_generated(gen_dir=None) -> dict:
-    """从 data/generated 的 hosts 产物读取「域名 -> 已验证 IP」固定表。"""
+    """从 data/generated 的产物读取「域名 -> 已验证 IP」固定表。
+
+    优先级：``steam_upstreams.json``（真网探测选出的干净地址）> github_hosts >
+    steam_hosts——固定表只取每域首个 IP，越靠前越硬。
+    """
+    import json
+
     from . import config, parsers
     pinned: dict[str, str] = {}
     gen = Path(gen_dir) if gen_dir is not None else Path(config.GENERATED_DIR)
+
+    upstreams = gen / "steam_upstreams.json"
+    if upstreams.exists():
+        try:
+            doc = json.loads(upstreams.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            doc = {}
+        for domain, block in (doc.get("domains") or {}).items():
+            key = domain.lower().rstrip(".")
+            for pool in ("selected_hosts", "selected_upstreams"):
+                for row in (block or {}).get(pool) or []:
+                    ip = (row or {}).get("ip")
+                    if ip:
+                        pinned.setdefault(key, ip)
+                        break
+                if key in pinned:
+                    break
+
     for name in ("github_hosts.txt", "steam_hosts.txt"):
         path = gen / name
         if not path.exists():

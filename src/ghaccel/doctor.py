@@ -26,6 +26,7 @@ GEN_FILE_NAMES = {
     "doh": "doh_servers.json",
     "dns": "dns_servers.json",
     "report": "validation_report.json",
+    "steam_upstreams": "steam_upstreams.json",
 }
 
 
