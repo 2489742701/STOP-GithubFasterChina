@@ -88,11 +88,9 @@ def tls_head_probe(ip: str, host: str, port: int = 443, timeout: float = 4.0,
     try:
         sock.connect((ip, port))
         if sni_mode == "with_sni":
-            # lgtm[py/insecure-protocol] - 有意为之：探测可达性与 SNI 行为，不做证书信任判定
-            ssock = ctx.wrap_socket(sock, server_hostname=host)
+            ssock = ctx.wrap_socket(sock, server_hostname=host)  # lgtm[py/insecure-protocol] - 有意为之：只探测可达性与 SNI 行为，不判证书信任
         else:
-            # lgtm[py/insecure-protocol] - 有意为之：此态即「剥 SNI」探测，同样只判可达性
-            ssock = ctx.wrap_socket(sock)
+            ssock = ctx.wrap_socket(sock)  # lgtm[py/insecure-protocol] - 有意为之：此态即「剥 SNI」探测，同样只判可达性
         out["handshake_ok"] = True
         request = (f"HEAD / HTTP/1.1\r\nHost: {host}\r\nUser-Agent: {USER_AGENT}\r\n"
                    f"Accept: */*\r\nConnection: close\r\n\r\n")
