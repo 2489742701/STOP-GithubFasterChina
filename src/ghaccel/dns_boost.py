@@ -224,16 +224,16 @@ def disable(*, exec_fn=None, resolver=None, cfg=None, runtime_dir=None, log_fn=N
                              "adapters": (payload or {}).get("adapters", {})})
         try:
             backup_path.unlink()
-        except OSError:
-            pass
+        except OSError as exc:
+            log_fn("[dns-boost] 备份文件删除失败（忽略）: %r", exc)
     else:
         rep["steps"].append({"name": "dns_restore", "ok": False, "error": "无备份文件"})
 
     state_path = _state_path(cfg, runtime_dir)
     try:
         state_path.unlink()
-    except OSError:
-        pass
+    except OSError as exc:
+        log_fn("[dns-boost] 状态文件删除失败（忽略）: %r", exc)
     rep["ok"] = all(s.get("ok") for s in rep["steps"]) and rep["steps"][-1].get("ok", False)
     if rep["error"] is None and not rep["ok"]:
         rep["error"] = "恢复 DNS 失败，请用「⚠ 紧急恢复」或手动检查网络连接属性"

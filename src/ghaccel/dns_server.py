@@ -160,8 +160,9 @@ class LocalResolver(threading.Thread):
         if self._sock is not None:
             try:
                 self._sock.close()
-            except OSError:
-                pass
+            except OSError as exc:
+                # 关闭失败无需中断停用流程（端口会随进程退出释放）
+                log.debug("[dns] 关闭监听 socket 失败（忽略）: %r", exc)
         if self.is_alive():
             self.join(timeout)
         log.info("[dns] 解析器已停止")
