@@ -180,12 +180,16 @@ def build_domain_block(domain: str, results: list[dict], pcfg: dict,
              "errors": [e for m in r.get("modes", {}).values()
                         for e in (m.get("errors") or [])][:3]} for r in results],
     }
-    # 保底：本域没有任何可用地址时，沿用上一版（绝不把池子清空）
+    # 保底：本域没有任何可用地址时，沿用上一版（绝不把池子清空）；
+    # 仅当上一版确实有选择才记 fallback——上一版也空就不是"沿用"，不冒充。
     if not block["selected_hosts"] and previous_block \
             and pcfg.get("fallback_keep_previous", True):
-        block["selected_hosts"] = list(previous_block.get("selected_hosts") or [])
-        block["selected_upstreams"] = list(previous_block.get("selected_upstreams") or [])
-        block["fallback"] = True
+        prev_hosts = list(previous_block.get("selected_hosts") or [])
+        prev_ups = list(previous_block.get("selected_upstreams") or [])
+        if prev_hosts or prev_ups:
+            block["selected_hosts"] = prev_hosts
+            block["selected_upstreams"] = prev_ups
+            block["fallback"] = True
     return block
 
 

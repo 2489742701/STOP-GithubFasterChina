@@ -99,6 +99,14 @@ def test_build_domain_block_falls_back_to_previous_when_all_fail():
     assert block["probes"]  # 探测读数仍保留，便于事后审计
 
 
+def test_build_domain_block_marks_no_fallback_when_previous_also_empty():
+    """上一版也是空池时不许冒充实为『沿用上一版』。"""
+    results = [_row("1.1.1.1")]
+    prev = {"selected_hosts": [], "selected_upstreams": []}
+    block = probe.build_domain_block("x.test", results, PCFG, previous_block=prev)
+    assert block["fallback"] is False and block["selected_hosts"] == []
+
+
 # ------------------------------------------------------------------ 整池
 def _cfg():
     return {
