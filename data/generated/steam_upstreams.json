@@ -1,0 +1,1193 @@
+{
+  "schema": "ghaccel.steam_upstreams.v1",
+  "generated_at": "2027-01-02T05:49:47+00:00",
+  "environment": {
+    "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+    "hostname": "runnervmtxfie",
+    "python": "3.12.16"
+  },
+  "config": {
+    "top_k_per_domain": 3,
+    "samples_per_ip": 2,
+    "sni_modes": [
+      "with_sni",
+      "no_sni"
+    ],
+    "timeout_sec": 4.0,
+    "accept_status": [
+      200,
+      399
+    ]
+  },
+  "domains": {
+    "steamcommunity.com": {
+      "candidates": 3,
+      "usable_hosts": 3,
+      "usable_upstreams": 3,
+      "selected_hosts": [
+        {
+          "ip": "23.202.152.218",
+          "latency_ms": 110.7,
+          "status": 200
+        },
+        {
+          "ip": "23.48.8.218",
+          "latency_ms": 135.3,
+          "status": 200
+        },
+        {
+          "ip": "23.197.225.27",
+          "latency_ms": 1195.5,
+          "status": 200
+        }
+      ],
+      "selected_upstreams": [
+        {
+          "ip": "23.202.152.218",
+          "latency_ms": 116.8,
+          "status": 200
+        },
+        {
+          "ip": "23.48.8.218",
+          "latency_ms": 124.7,
+          "status": 200
+        },
+        {
+          "ip": "23.197.225.27",
+          "latency_ms": 1200.4,
+          "status": 200
+        }
+      ],
+      "sni_blocking_suspected": false,
+      "fallback": false,
+      "probes": [
+        {
+          "ip": "23.48.8.218",
+          "hosts_ok": true,
+          "upstream_ok": true,
+          "latency_ms": 124.7,
+          "status_with_sni": 200,
+          "status_no_sni": 200,
+          "errors": []
+        },
+        {
+          "ip": "23.197.225.27",
+          "hosts_ok": true,
+          "upstream_ok": true,
+          "latency_ms": 1195.5,
+          "status_with_sni": 200,
+          "status_no_sni": 200,
+          "errors": []
+        },
+        {
+          "ip": "23.202.152.218",
+          "hosts_ok": true,
+          "upstream_ok": true,
+          "latency_ms": 110.7,
+          "status_with_sni": 200,
+          "status_no_sni": 200,
+          "errors": []
+        }
+      ]
+    },
+    "store.steampowered.com": {
+      "candidates": 3,
+      "usable_hosts": 3,
+      "usable_upstreams": 3,
+      "selected_hosts": [
+        {
+          "ip": "23.48.10.112",
+          "latency_ms": 134.3,
+          "status": 200
+        },
+        {
+          "ip": "23.202.154.112",
+          "latency_ms": 151.2,
+          "status": 200
+        },
+        {
+          "ip": "23.214.109.5",
+          "latency_ms": 1263.3,
+          "status": 200
+        }
+      ],
+      "selected_upstreams": [
+        {
+          "ip": "23.48.10.112",
+          "latency_ms": 133.4,
+          "status": 200
+        },
+        {
+          "ip": "23.202.154.112",
+          "latency_ms": 236.9,
+          "status": 200
+        },
+        {
+          "ip": "23.214.109.5",
+          "latency_ms": 1306.7,
+          "status": 200
+        }
+      ],
+      "sni_blocking_suspected": false,
+      "fallback": false,
+      "probes": [
+        {
+          "ip": "23.202.154.112",
+          "hosts_ok": true,
+          "upstream_ok": true,
+          "latency_ms": 151.2,
+          "status_with_sni": 200,
+          "status_no_sni": 200,
+          "errors": []
+        },
+        {
+          "ip": "23.214.109.5",
+          "hosts_ok": true,
+          "upstream_ok": true,
+          "latency_ms": 1263.3,
+          "status_with_sni": 200,
+          "status_no_sni": 200,
+          "errors": []
+        },
+        {
+          "ip": "23.48.10.112",
+          "hosts_ok": true,
+          "upstream_ok": true,
+          "latency_ms": 133.4,
+          "status_with_sni": 200,
+          "status_no_sni": 200,
+          "errors": []
+        }
+      ]
+    },
+    "api.steampowered.com": {
+      "candidates": 8,
+      "usable_hosts": 0,
+      "usable_upstreams": 0,
+      "selected_hosts": [],
+      "selected_upstreams": [],
+      "sni_blocking_suspected": false,
+      "fallback": false,
+      "probes": [
+        {
+          "ip": "23.48.203.12",
+          "hosts_ok": false,
+          "upstream_ok": false,
+          "latency_ms": null,
+          "status_with_sni": null,
+          "status_no_sni": null,
+          "errors": [
+            "SSLError(1, '[SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1011)')",
+            "SSLError(1, '[SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1011)')"
+          ]
+        },
+        {
+          "ip": "23.48.203.6",
+          "hosts_ok": false,
+          "upstream_ok": false,
+          "latency_ms": null,
+          "status_with_sni": null,
+          "status_no_sni": null,
+          "errors": [
+            "SSLError(1, '[SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1011)')",
+            "SSLError(1, '[SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1011)')"
+          ]
+        },
+        {
+          "ip": "23.48.203.19",
+          "hosts_ok": false,
+          "upstream_ok": false,
+          "latency_ms": null,
+          "status_with_sni": null,
+          "status_no_sni": null,
+          "errors": [
+            "SSLError(1, '[SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1011)')",
+            "SSLError(1, '[SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1011)')"
+          ]
+        },
+        {
+          "ip": "23.48.203.13",
+          "hosts_ok": false,
+          "upstream_ok": false,
+          "latency_ms": null,
+          "status_with_sni": null,
+          "status_no_sni": null,
+          "errors": [
+            "SSLError(1, '[SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1011)')",
+            "SSLError(1, '[SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1011)')"
+          ]
+        },
+        {
+          "ip": "23.48.203.5",
+          "hosts_ok": false,
+          "upstream_ok": false,
+          "latency_ms": null,
+          "status_with_sni": null,
+          "status_no_sni": null,
+          "errors": [
+            "SSLError(1, '[SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1011)')",
+            "SSLError(1, '[SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1011)')"
+          ]
+        },
+        {
+          "ip": "23.48.203.11",
+          "hosts_ok": false,
+          "upstream_ok": false,
+          "latency_ms": null,
+          "status_with_sni": null,
+          "status_no_sni": null,
+          "errors": [
+            "SSLError(1, '[SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1011)')",
+            "SSLError(1, '[SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1011)')"
+          ]
+        },
+        {
+          "ip": "23.48.203.16",
+          "hosts_ok": false,
+          "upstream_ok": false,
+          "latency_ms": null,
+          "status_with_sni": null,
+          "status_no_sni": null,
+          "errors": [
+            "SSLError(1, '[SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1011)')",
+            "SSLError(1, '[SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1011)')"
+          ]
+        },
+        {
+          "ip": "23.35.148.165",
+          "hosts_ok": false,
+          "upstream_ok": false,
+          "latency_ms": null,
+          "status_with_sni": null,
+          "status_no_sni": null,
+          "errors": [
+            "SSLError(1, '[SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1011)')",
+            "SSLError(1, '[SSL: TLSV1_ALERT_INTERNAL_ERROR] tlsv1 alert internal error (_ssl.c:1011)')"
+          ]
+        }
+      ]
+    },
+    "media.steampowered.com": {
+      "candidates": 6,
+      "usable_hosts": 6,
+      "usable_upstreams": 6,
+      "selected_hosts": [
+        {
+          "ip": "23.218.217.181",
+          "latency_ms": 15.4,
+          "status": 200
+        },
+        {
+          "ip": "23.218.217.150",
+          "latency_ms": 19.0,
+          "status": 200
+        },
+        {
+          "ip": "23.218.218.168",
+          "latency_ms": 39.8,
+          "status": 200
+        }
+      ],
+      "selected_upstreams": [
+        {
+          "ip": "23.218.217.181",
+          "latency_ms": 20.4,
+          "status": 200
+        },
+        {
+          "ip": "23.218.217.150",
+          "latency_ms": 20.9,
+          "status": 200
+        },
+        {
+          "ip": "23.218.218.168",
+          "latency_ms": 22.7,
+          "status": 200
+        }
+      ],
+      "sni_blocking_suspected": false,
+      "fallback": false,
+      "probes": [
+        {
+          "ip": "23.218.217.150",
+          "hosts_ok": true,
+          "upstream_ok": true,
+          "latency_ms": 19.0,
+          "status_with_sni": 200,
+          "status_no_sni": 200,
+          "errors": []
+        },
+        {
+          "ip": "23.218.217.181",
+          "hosts_ok": true,
+          "upstream_ok": true,
+          "latency_ms": 15.4,
+          "status_with_sni": 200,
+          "status_no_sni": 200,
+          "errors": []
+        },
+        {
+          "ip": "23.55.236.138",
+          "hosts_ok": true,
+          "upstream_ok": true,
+          "latency_ms": 142.4,
+          "status_with_sni": 200,
+          "status_no_sni": 200,
+          "errors": []
+        },
+        {
+          "ip": "23.55.236.134",
+          "hosts_ok": true,
+          "upstream_ok": true,
+          "latency_ms": 142.3,
+          "status_with_sni": 200,
+          "status_no_sni": 200,
+          "errors": []
+        },
+        {
+          "ip": "23.218.218.140",
+          "hosts_ok": true,
+          "upstream_ok": true,
+          "latency_ms": 34.8,
+          "status_with_sni": 200,
+          "status_no_sni": 200,
+          "errors": []
+        },
+        {
+          "ip": "23.218.218.168",
+          "hosts_ok": true,
+          "upstream_ok": true,
+          "latency_ms": 22.7,
+          "status_with_sni": 200,
+          "status_no_sni": 200,
+          "errors": []
+        }
+      ]
+    },
+    "cloud-ops.steamstatic.com": {
+      "candidates": 0,
+      "usable_hosts": 0,
+      "usable_upstreams": 0,
+      "selected_hosts": [],
+      "selected_upstreams": [],
+      "sni_blocking_suspected": false,
+      "fallback": false,
+      "probes": []
+    },
+    "client-download.steamstatic.com": {
+      "candidates": 0,
+      "usable_hosts": 0,
+      "usable_upstreams": 0,
+      "selected_hosts": [],
+      "selected_upstreams": [],
+      "sni_blocking_suspected": false,
+      "fallback": false,
+      "probes": []
+    },
+    "cm.steampowered.com": {
+      "candidates": 0,
+      "usable_hosts": 0,
+      "usable_upstreams": 0,
+      "selected_hosts": [],
+      "selected_upstreams": [],
+      "sni_blocking_suspected": false,
+      "fallback": false,
+      "probes": []
+    },
+    "content.steampowered.com": {
+      "candidates": 0,
+      "usable_hosts": 0,
+      "usable_upstreams": 0,
+      "selected_hosts": [],
+      "selected_upstreams": [],
+      "sni_blocking_suspected": false,
+      "fallback": false,
+      "probes": []
+    },
+    "content1.steampowered.com": {
+      "candidates": 0,
+      "usable_hosts": 0,
+      "usable_upstreams": 0,
+      "selected_hosts": [],
+      "selected_upstreams": [],
+      "sni_blocking_suspected": false,
+      "fallback": false,
+      "probes": []
+    },
+    "content2.steampowered.com": {
+      "candidates": 0,
+      "usable_hosts": 0,
+      "usable_upstreams": 0,
+      "selected_hosts": [],
+      "selected_upstreams": [],
+      "sni_blocking_suspected": false,
+      "fallback": false,
+      "probes": []
+    },
+    "content3.steampowered.com": {
+      "candidates": 0,
+      "usable_hosts": 0,
+      "usable_upstreams": 0,
+      "selected_hosts": [],
+      "selected_upstreams": [],
+      "sni_blocking_suspected": false,
+      "fallback": false,
+      "probes": []
+    },
+    "content4.steampowered.com": {
+      "candidates": 0,
+      "usable_hosts": 0,
+      "usable_upstreams": 0,
+      "selected_hosts": [],
+      "selected_upstreams": [],
+      "sni_blocking_suspected": false,
+      "fallback": false,
+      "probes": []
+    },
+    "content5.steampowered.com": {
+      "candidates": 0,
+      "usable_hosts": 0,
+      "usable_upstreams": 0,
+      "selected_hosts": [],
+      "selected_upstreams": [],
+      "sni_blocking_suspected": false,
+      "fallback": false,
+      "probes": []
+    },
+    "content6.steampowered.com": {
+      "candidates": 0,
+      "usable_hosts": 0,
+      "usable_upstreams": 0,
+      "selected_hosts": [],
+      "selected_upstreams": [],
+      "sni_blocking_suspected": false,
+      "fallback": false,
+      "probes": []
+    },
+    "content7.steampowered.com": {
+      "candidates": 0,
+      "usable_hosts": 0,
+      "usable_upstreams": 0,
+      "selected_hosts": [],
+      "selected_upstreams": [],
+      "sni_blocking_suspected": false,
+      "fallback": false,
+      "probes": []
+    },
+    "content8.steampowered.com": {
+      "candidates": 0,
+      "usable_hosts": 0,
+      "usable_upstreams": 0,
+      "selected_hosts": [],
+      "selected_upstreams": [],
+      "sni_blocking_suspected": false,
+      "fallback": false,
+      "probes": []
+    },
+    "edge.steam-dns.top.comcast.net": {
+      "candidates": 8,
+      "usable_hosts": 8,
+      "usable_upstreams": 0,
+      "selected_hosts": [
+        {
+          "ip": "96.96.125.56",
+          "latency_ms": 39.6,
+          "status": 200
+        },
+        {
+          "ip": "96.96.125.51",
+          "latency_ms": 40.3,
+          "status": 200
+        },
+        {
+          "ip": "96.96.229.244",
+          "latency_ms": 89.8,
+          "status": 200
+        }
+      ],
+      "selected_upstreams": [],
+      "sni_blocking_suspected": false,
+      "fallback": false,
+      "probes": [
+        {
+          "ip": "96.96.229.137",
+          "hosts_ok": true,
+          "upstream_ok": false,
+          "latency_ms": 113.0,
+          "status_with_sni": 200,
+          "status_no_sni": null,
+          "errors": [
+            "SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1011)')",
+            "SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1011)')"
+          ]
+        },
+        {
+          "ip": "96.96.229.244",
+          "hosts_ok": true,
+          "upstream_ok": false,
+          "latency_ms": 89.8,
+          "status_with_sni": 200,
+          "status_no_sni": null,
+          "errors": [
+            "SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1011)')",
+            "SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1011)')"
+          ]
+        },
+        {
+          "ip": "96.96.229.169",
+          "hosts_ok": true,
+          "upstream_ok": false,
+          "latency_ms": 98.9,
+          "status_with_sni": 200,
+          "status_no_sni": null,
+          "errors": [
+            "SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1011)')",
+            "SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1011)')"
+          ]
+        },
+        {
+          "ip": "96.96.229.138",
+          "hosts_ok": true,
+          "upstream_ok": false,
+          "latency_ms": 111.4,
+          "status_with_sni": 200,
+          "status_no_sni": null,
+          "errors": [
+            "SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1011)')",
+            "SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1011)')"
+          ]
+        },
+        {
+          "ip": "96.96.229.189",
+          "hosts_ok": true,
+          "upstream_ok": false,
+          "latency_ms": 92.8,
+          "status_with_sni": 200,
+          "status_no_sni": null,
+          "errors": [
+            "SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1011)')",
+            "SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1011)')"
+          ]
+        },
+        {
+          "ip": "96.96.229.242",
+          "hosts_ok": true,
+          "upstream_ok": false,
+          "latency_ms": 93.5,
+          "status_with_sni": 200,
+          "status_no_sni": null,
+          "errors": [
+            "SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1011)')",
+            "SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1011)')"
+          ]
+        },
+        {
+          "ip": "96.96.125.56",
+          "hosts_ok": true,
+          "upstream_ok": false,
+          "latency_ms": 39.6,
+          "status_with_sni": 200,
+          "status_no_sni": null,
+          "errors": [
+            "SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1011)')",
+            "SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1011)')"
+          ]
+        },
+        {
+          "ip": "96.96.125.51",
+          "hosts_ok": true,
+          "upstream_ok": false,
+          "latency_ms": 40.3,
+          "status_with_sni": 200,
+          "status_no_sni": null,
+          "errors": [
+            "SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1011)')",
+            "SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1011)')"
+          ]
+        }
+      ]
+    }
+  },
+  "doh": {
+    "steamcommunity.com": [
+      {
+        "id": "alidns",
+        "ok": true,
+        "answers": [
+          "23.48.8.218"
+        ],
+        "latency_ms": 491.8,
+        "error": null
+      },
+      {
+        "id": "dohpub",
+        "ok": true,
+        "answers": [
+          "23.197.225.27"
+        ],
+        "latency_ms": 872.6,
+        "error": null
+      },
+      {
+        "id": "google",
+        "ok": true,
+        "answers": [
+          "23.202.152.218"
+        ],
+        "latency_ms": 22.5,
+        "error": null
+      },
+      {
+        "id": "cloudflare",
+        "ok": false,
+        "answers": [],
+        "error": "<HTTPError 400: 'Bad Request'>",
+        "latency_ms": 24.2
+      }
+    ],
+    "store.steampowered.com": [
+      {
+        "id": "alidns",
+        "ok": true,
+        "answers": [
+          "23.202.154.112"
+        ],
+        "latency_ms": 453.5,
+        "error": null
+      },
+      {
+        "id": "dohpub",
+        "ok": true,
+        "answers": [
+          "23.214.109.5"
+        ],
+        "latency_ms": 941.4,
+        "error": null
+      },
+      {
+        "id": "google",
+        "ok": true,
+        "answers": [
+          "23.202.154.112"
+        ],
+        "latency_ms": 16.7,
+        "error": null
+      },
+      {
+        "id": "cloudflare",
+        "ok": false,
+        "answers": [],
+        "error": "<HTTPError 400: 'Bad Request'>",
+        "latency_ms": 14.9
+      }
+    ],
+    "api.steampowered.com": [
+      {
+        "id": "alidns",
+        "ok": true,
+        "answers": [
+          "23.48.203.12",
+          "23.48.203.6",
+          "23.48.203.19",
+          "23.48.203.13",
+          "23.48.203.5",
+          "23.48.203.11",
+          "23.48.203.16"
+        ],
+        "latency_ms": 485.4,
+        "error": null
+      },
+      {
+        "id": "dohpub",
+        "ok": true,
+        "answers": [
+          "23.35.148.165",
+          "23.35.148.162",
+          "23.35.148.168",
+          "23.35.148.164",
+          "23.35.148.163",
+          "23.35.148.171",
+          "23.35.148.169",
+          "23.35.148.172"
+        ],
+        "latency_ms": 3271.2,
+        "error": null
+      },
+      {
+        "id": "google",
+        "ok": true,
+        "answers": [
+          "23.48.203.5",
+          "23.48.203.13"
+        ],
+        "latency_ms": 15.0,
+        "error": null
+      },
+      {
+        "id": "cloudflare",
+        "ok": false,
+        "answers": [],
+        "error": "<HTTPError 400: 'Bad Request'>",
+        "latency_ms": 10.4
+      }
+    ],
+    "media.steampowered.com": [
+      {
+        "id": "alidns",
+        "ok": true,
+        "answers": [
+          "23.218.217.150",
+          "23.218.217.181"
+        ],
+        "latency_ms": 476.2,
+        "error": null
+      },
+      {
+        "id": "dohpub",
+        "ok": true,
+        "answers": [
+          "23.55.236.138",
+          "23.55.236.134"
+        ],
+        "latency_ms": 1225.9,
+        "error": null
+      },
+      {
+        "id": "google",
+        "ok": true,
+        "answers": [
+          "23.218.218.140",
+          "23.218.218.168"
+        ],
+        "latency_ms": 23.8,
+        "error": null
+      },
+      {
+        "id": "cloudflare",
+        "ok": false,
+        "answers": [],
+        "error": "<HTTPError 400: 'Bad Request'>",
+        "latency_ms": 12.5
+      }
+    ],
+    "cloud-ops.steamstatic.com": [
+      {
+        "id": "alidns",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 448.9,
+        "error": null
+      },
+      {
+        "id": "dohpub",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 1318.5,
+        "error": null
+      },
+      {
+        "id": "google",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 31.9,
+        "error": null
+      },
+      {
+        "id": "cloudflare",
+        "ok": false,
+        "answers": [],
+        "error": "<HTTPError 400: 'Bad Request'>",
+        "latency_ms": 13.0
+      }
+    ],
+    "client-download.steamstatic.com": [
+      {
+        "id": "alidns",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 506.3,
+        "error": null
+      },
+      {
+        "id": "dohpub",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 1042.0,
+        "error": null
+      },
+      {
+        "id": "google",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 18.8,
+        "error": null
+      },
+      {
+        "id": "cloudflare",
+        "ok": false,
+        "answers": [],
+        "error": "<HTTPError 400: 'Bad Request'>",
+        "latency_ms": 14.0
+      }
+    ],
+    "cm.steampowered.com": [
+      {
+        "id": "alidns",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 434.6,
+        "error": null
+      },
+      {
+        "id": "dohpub",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 927.6,
+        "error": null
+      },
+      {
+        "id": "google",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 27.2,
+        "error": null
+      },
+      {
+        "id": "cloudflare",
+        "ok": false,
+        "answers": [],
+        "error": "<HTTPError 400: 'Bad Request'>",
+        "latency_ms": 24.3
+      }
+    ],
+    "content.steampowered.com": [
+      {
+        "id": "alidns",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 449.9,
+        "error": null
+      },
+      {
+        "id": "dohpub",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 1306.7,
+        "error": null
+      },
+      {
+        "id": "google",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 22.9,
+        "error": null
+      },
+      {
+        "id": "cloudflare",
+        "ok": false,
+        "answers": [],
+        "error": "<HTTPError 400: 'Bad Request'>",
+        "latency_ms": 11.9
+      }
+    ],
+    "content1.steampowered.com": [
+      {
+        "id": "alidns",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 267.6,
+        "error": null
+      },
+      {
+        "id": "dohpub",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 617.0,
+        "error": null
+      },
+      {
+        "id": "google",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 18.5,
+        "error": null
+      },
+      {
+        "id": "cloudflare",
+        "ok": false,
+        "answers": [],
+        "error": "<HTTPError 400: 'Bad Request'>",
+        "latency_ms": 8.7
+      }
+    ],
+    "content2.steampowered.com": [
+      {
+        "id": "alidns",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 254.2,
+        "error": null
+      },
+      {
+        "id": "dohpub",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 601.4,
+        "error": null
+      },
+      {
+        "id": "google",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 19.9,
+        "error": null
+      },
+      {
+        "id": "cloudflare",
+        "ok": false,
+        "answers": [],
+        "error": "<HTTPError 400: 'Bad Request'>",
+        "latency_ms": 13.2
+      }
+    ],
+    "content3.steampowered.com": [
+      {
+        "id": "alidns",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 251.8,
+        "error": null
+      },
+      {
+        "id": "dohpub",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 2075.6,
+        "error": null
+      },
+      {
+        "id": "google",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 22.1,
+        "error": null
+      },
+      {
+        "id": "cloudflare",
+        "ok": false,
+        "answers": [],
+        "error": "<HTTPError 400: 'Bad Request'>",
+        "latency_ms": 10.7
+      }
+    ],
+    "content4.steampowered.com": [
+      {
+        "id": "alidns",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 270.2,
+        "error": null
+      },
+      {
+        "id": "dohpub",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 1029.8,
+        "error": null
+      },
+      {
+        "id": "google",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 13.3,
+        "error": null
+      },
+      {
+        "id": "cloudflare",
+        "ok": false,
+        "answers": [],
+        "error": "<HTTPError 400: 'Bad Request'>",
+        "latency_ms": 9.5
+      }
+    ],
+    "content5.steampowered.com": [
+      {
+        "id": "alidns",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 202.4,
+        "error": null
+      },
+      {
+        "id": "dohpub",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 1095.4,
+        "error": null
+      },
+      {
+        "id": "google",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 20.2,
+        "error": null
+      },
+      {
+        "id": "cloudflare",
+        "ok": false,
+        "answers": [],
+        "error": "<HTTPError 400: 'Bad Request'>",
+        "latency_ms": 15.7
+      }
+    ],
+    "content6.steampowered.com": [
+      {
+        "id": "alidns",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 255.2,
+        "error": null
+      },
+      {
+        "id": "dohpub",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 511.4,
+        "error": null
+      },
+      {
+        "id": "google",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 22.4,
+        "error": null
+      },
+      {
+        "id": "cloudflare",
+        "ok": false,
+        "answers": [],
+        "error": "<HTTPError 400: 'Bad Request'>",
+        "latency_ms": 11.2
+      }
+    ],
+    "content7.steampowered.com": [
+      {
+        "id": "alidns",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 265.6,
+        "error": null
+      },
+      {
+        "id": "dohpub",
+        "ok": false,
+        "answers": [],
+        "error": "URLError(TimeoutError('_ssl.c:994: The handshake operation timed out'))",
+        "latency_ms": 4317.3
+      },
+      {
+        "id": "google",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 41.6,
+        "error": null
+      },
+      {
+        "id": "cloudflare",
+        "ok": false,
+        "answers": [],
+        "error": "<HTTPError 400: 'Bad Request'>",
+        "latency_ms": 17.4
+      }
+    ],
+    "content8.steampowered.com": [
+      {
+        "id": "alidns",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 221.0,
+        "error": null
+      },
+      {
+        "id": "dohpub",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 1109.2,
+        "error": null
+      },
+      {
+        "id": "google",
+        "ok": false,
+        "answers": [],
+        "latency_ms": 25.6,
+        "error": null
+      },
+      {
+        "id": "cloudflare",
+        "ok": false,
+        "answers": [],
+        "error": "<HTTPError 400: 'Bad Request'>",
+        "latency_ms": 31.2
+      }
+    ],
+    "edge.steam-dns.top.comcast.net": [
+      {
+        "id": "alidns",
+        "ok": true,
+        "answers": [
+          "96.96.229.137",
+          "96.96.229.244",
+          "96.96.229.169",
+          "96.96.229.138",
+          "96.96.229.189",
+          "96.96.229.242"
+        ],
+        "latency_ms": 259.6,
+        "error": null
+      },
+      {
+        "id": "dohpub",
+        "ok": true,
+        "answers": [
+          "96.96.125.56",
+          "96.96.125.51",
+          "96.96.125.86",
+          "96.96.125.49",
+          "96.96.125.66",
+          "96.96.125.1"
+        ],
+        "latency_ms": 1291.2,
+        "error": null
+      },
+      {
+        "id": "google",
+        "ok": true,
+        "answers": [
+          "96.96.125.49",
+          "96.96.125.86",
+          "96.96.125.1",
+          "96.96.125.51",
+          "96.96.125.56",
+          "96.96.125.66"
+        ],
+        "latency_ms": 37.8,
+        "error": null
+      },
+      {
+        "id": "cloudflare",
+        "ok": false,
+        "answers": [],
+        "error": "<HTTPError 400: 'Bad Request'>",
+        "latency_ms": 9.5
+      }
+    ]
+  },
+  "summary": {
+    "domains": 17,
+    "hosts_selected": 12,
+    "upstreams_selected": 9,
+    "fallback_domains": [],
+    "sni_blocking_suspected": [],
+    "ok": false
+  }
+}
