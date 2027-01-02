@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027-01-02T06:04:13+00:00",
+  "updated_at": "2027-01-02T06:07:32+00:00",
   "servers": [
     {
       "id": "114",
@@ -43,76 +43,75 @@
       "id": "114",
       "ok": true,
       "ips": [
-        "20.172.24.160"
+        "20.205.243.166"
       ],
       "rcode": 0,
-      "latency_ms": 40.2,
+      "latency_ms": 206.1,
       "error": null
     },
     {
       "id": "114",
       "ok": true,
       "ips": [
-        "185.199.109.133",
-        "185.199.108.133",
-        "185.199.111.133",
-        "185.199.110.133"
-      ],
-      "rcode": 0,
-      "latency_ms": 38.8,
-      "error": null
-    },
-    {
-      "id": "114",
-      "ok": true,
-      "ips": [
-        "23.61.212.219"
-      ],
-      "rcode": 0,
-      "latency_ms": 38.8,
-      "error": null
-    },
-    {
-      "id": "ali-dns",
-      "ok": true,
-      "ips": [
-        "140.82.121.4"
-      ],
-      "rcode": 0,
-      "latency_ms": 98.9,
-      "error": null
-    },
-    {
-      "id": "ali-dns",
-      "ok": true,
-      "ips": [
-        "185.199.109.133",
         "185.199.110.133",
         "185.199.111.133",
-        "185.199.108.133"
+        "185.199.109.133"
       ],
       "rcode": 0,
-      "latency_ms": 41.7,
+      "latency_ms": 178.7,
+      "error": null
+    },
+    {
+      "id": "114",
+      "ok": true,
+      "ips": [
+        "199.59.150.40"
+      ],
+      "rcode": 0,
+      "latency_ms": 179.4,
       "error": null
     },
     {
       "id": "ali-dns",
       "ok": true,
       "ips": [
-        "23.56.212.202"
+        "172.194.155.208"
       ],
       "rcode": 0,
-      "latency_ms": 40.6,
+      "latency_ms": 22.1,
+      "error": null
+    },
+    {
+      "id": "ali-dns",
+      "ok": true,
+      "ips": [
+        "185.199.109.133",
+        "185.199.108.133",
+        "185.199.111.133",
+        "185.199.110.133"
+      ],
+      "rcode": 0,
+      "latency_ms": 21.0,
+      "error": null
+    },
+    {
+      "id": "ali-dns",
+      "ok": true,
+      "ips": [
+        "23.40.24.240"
+      ],
+      "rcode": 0,
+      "latency_ms": 23.2,
       "error": null
     },
     {
       "id": "tencent",
       "ok": true,
       "ips": [
-        "140.82.114.3"
+        "4.149.173.80"
       ],
       "rcode": 0,
-      "latency_ms": 388.2,
+      "latency_ms": 338.7,
       "error": null
     },
     {
@@ -125,7 +124,7 @@
         "185.199.110.133"
       ],
       "rcode": 0,
-      "latency_ms": 71.6,
+      "latency_ms": 20.5,
       "error": null
     },
     {
@@ -135,30 +134,30 @@
         "23.37.16.240"
       ],
       "rcode": 0,
-      "latency_ms": 70.8,
+      "latency_ms": 332.9,
       "error": null
     },
     {
       "id": "baidu",
       "ok": true,
       "ips": [
-        "57.155.223.240"
+        "20.6.7.17"
       ],
       "rcode": 0,
-      "latency_ms": 176.9,
+      "latency_ms": 177.3,
       "error": null
     },
     {
       "id": "baidu",
       "ok": true,
       "ips": [
-        "185.199.110.133",
-        "185.199.109.133",
         "185.199.111.133",
-        "185.199.108.133"
+        "185.199.108.133",
+        "185.199.110.133",
+        "185.199.109.133"
       ],
       "rcode": 0,
-      "latency_ms": 182.9,
+      "latency_ms": 184.3,
       "error": null
     },
     {
@@ -168,106 +167,106 @@
         "202.160.128.40"
       ],
       "rcode": 0,
-      "latency_ms": 175.0,
+      "latency_ms": 183.6,
       "error": null
     },
     {
       "id": "cloudflare",
       "ok": true,
       "ips": [
-        "140.82.113.3"
+        "48.202.10.80"
       ],
       "rcode": 0,
-      "latency_ms": 7.7,
+      "latency_ms": 6.5,
       "error": null
     },
     {
       "id": "cloudflare",
       "ok": true,
       "ips": [
-        "185.199.110.133",
-        "185.199.108.133",
-        "185.199.109.133",
-        "185.199.111.133"
-      ],
-      "rcode": 0,
-      "latency_ms": 8.1,
-      "error": null
-    },
-    {
-      "id": "cloudflare",
-      "ok": true,
-      "ips": [
-        "23.220.108.234"
-      ],
-      "rcode": 0,
-      "latency_ms": 9.4,
-      "error": null
-    },
-    {
-      "id": "google-dns",
-      "ok": true,
-      "ips": [
-        "140.82.113.3"
-      ],
-      "rcode": 0,
-      "latency_ms": 29.2,
-      "error": null
-    },
-    {
-      "id": "google-dns",
-      "ok": true,
-      "ips": [
-        "185.199.110.133",
         "185.199.109.133",
         "185.199.111.133",
+        "185.199.110.133",
         "185.199.108.133"
       ],
       "rcode": 0,
-      "latency_ms": 11.5,
+      "latency_ms": 6.6,
+      "error": null
+    },
+    {
+      "id": "cloudflare",
+      "ok": true,
+      "ips": [
+        "2.18.200.226"
+      ],
+      "rcode": 0,
+      "latency_ms": 7.2,
       "error": null
     },
     {
       "id": "google-dns",
       "ok": true,
       "ips": [
-        "23.217.77.19"
+        "172.194.155.208"
       ],
       "rcode": 0,
-      "latency_ms": 34.4,
+      "latency_ms": 12.9,
       "error": null
     },
     {
-      "id": "quad9",
+      "id": "google-dns",
       "ok": true,
       "ips": [
-        "140.82.113.4"
-      ],
-      "rcode": 0,
-      "latency_ms": 16.3,
-      "error": null
-    },
-    {
-      "id": "quad9",
-      "ok": true,
-      "ips": [
-        "185.199.108.133",
-        "185.199.109.133",
+        "185.199.110.133",
         "185.199.111.133",
-        "185.199.110.133"
+        "185.199.108.133",
+        "185.199.109.133"
       ],
       "rcode": 0,
-      "latency_ms": 11.1,
+      "latency_ms": 6.4,
+      "error": null
+    },
+    {
+      "id": "google-dns",
+      "ok": true,
+      "ips": [
+        "23.40.24.240"
+      ],
+      "rcode": 0,
+      "latency_ms": 18.9,
       "error": null
     },
     {
       "id": "quad9",
       "ok": true,
       "ips": [
-        "184.31.113.9"
+        "20.64.190.225"
       ],
       "rcode": 0,
-      "latency_ms": 19.0,
+      "latency_ms": 6.2,
+      "error": null
+    },
+    {
+      "id": "quad9",
+      "ok": true,
+      "ips": [
+        "185.199.109.133",
+        "185.199.108.133",
+        "185.199.110.133",
+        "185.199.111.133"
+      ],
+      "rcode": 0,
+      "latency_ms": 6.2,
+      "error": null
+    },
+    {
+      "id": "quad9",
+      "ok": true,
+      "ips": [
+        "23.40.24.240"
+      ],
+      "rcode": 0,
+      "latency_ms": 6.6,
       "error": null
     }
   ]
