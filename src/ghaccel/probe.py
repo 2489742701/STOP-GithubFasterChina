@@ -151,6 +151,26 @@ def probe_ip(ip: str, host: str, *, modes=DEFAULT_MODES, samples: int = 2, port:
 
 
 # ------------------------------------------------------------------ 结果整理
+def capped_union(rows: list[dict], seeds: list[str], max_total: int,
+                  per_endpoint: int = 4) -> list[str]:
+    """按「每端点限量 + 总量上限」合并候选。
+
+    不做限量的话，返回答案多的那个解析器（如 alidns）会挤满整个候选表，
+    其他解析器和 hosts 源给出的地址永远轮不到探测——首轮云端产物里
+    api.steampowered.com 的 8 个候选全是 alidns 的，Google/Cloudflare 与
+    hosts 源的地址被截断在池外，实测那些地址握手是通的。这个函数就是修它。
+    """
+    out: list[str] = []
+    for row in rows:
+        for ip in (row.get("answers") or [])[:max(1, int(per_endpoint))]:
+            if ip and ip not in out:
+                out.append(ip)
+    for ip in seeds:
+        if ip and ip not in out:
+            out.append(ip)
+    return out[:max(1, int(max_total))]
+
+
 def build_domain_block(domain: str, results: list[dict], pcfg: dict,
                        previous_block: dict | None = None) -> dict:
     """把一个域的探测行整理成产物块；无可用时回落到上一版选择。"""
@@ -206,7 +226,8 @@ def build_pool(cfg: dict, seed_entries: dict[str, list[str]], *, previous: dict 
     samples = max(1, int(pcfg.get("samples_per_ip", 2)))
     port = int(pcfg.get("port", 443))
     accept = tuple(pcfg.get("accept_status", DEFAULT_ACCEPT))
-    max_cand = int(pcfg.get("max_candidates_per_domain", 8))
+    max_cand = int(pcfg.get("max_candidates_per_domain", 12))
+    per_ep = int(pcfg.get("per_endpoint_candidates", 4))
 
     endpoint_ids = set(pcfg.get("doh_endpoints") or [])
     endpoints = [e for e in cfg.get("doh", {}).get("endpoints", [])
@@ -224,16 +245,15 @@ def build_pool(cfg: dict, seed_entries: dict[str, list[str]], *, previous: dict 
                     for d in domains}
             for d, fut in futs.items():
                 try:
-                    ips, rows = fut.result()
+                    _ips, rows = fut.result()
                 except Exception as exc:  # noqa: BLE001 - 单域失败按空候选处理
-                    ips, rows = [], [{"id": None, "ok": False, "answers": [],
-                                     "error": repr(exc)}]
-                extra = [ip for ip in seed_entries.get(d, []) if ip not in ips]
-                cand_map[d] = (ips + extra)[:max_cand]
+                    rows = [{"id": None, "ok": False, "answers": [],
+                             "error": repr(exc)}]
+                cand_map[d] = capped_union(rows, seed_entries.get(d, []), max_cand, per_ep)
                 lookup_rows[d] = rows
     else:
         for d in domains:
-            cand_map[d] = list(seed_entries.get(d, []))[:max_cand]
+            cand_map[d] = capped_union([], seed_entries.get(d, []), max_cand, per_ep)
 
     # ② 两态探测：域 × 候选并发
     jobs = [(d, ip) for d in domains for ip in cand_map.get(d, [])]

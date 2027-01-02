@@ -143,7 +143,7 @@ ghaccel selftest --deep     # 追加完整真网验证（较慢）
 
 1. **最快**——双击 `GithubFaster-Debug.exe`（开发者模式），点「**🧪 开始测试**」→ 等它跑完十项 → 「复制文本报告」，把整段发给维护者/agent。报告里逐条有状态码、取数结果和报错原文。
 2. **命令行**——解压/克隆后 `pip install -e .`，然后 `ghaccel selftest --json --output report.json`（无 GUI 环境同样适用）。退出码 0 = 无失败项。
-3. **代码级回归**——`pytest -q`（60 项离线单元测试，不触网）；云端每次 push/PR 自动跑同一套，并额外做 Windows 双 exe 打包与 CodeQL/bandit 扫描，结论看顶部徽章或 Actions 页。
+3. **代码级回归**——`pytest -q`（61 项离线单元测试，不触网）；云端每次 push/PR 自动跑同一套，并额外做 Windows 双 exe 打包与 CodeQL/bandit 扫描，结论看顶部徽章或 Actions 页。
 
 一句话判据：**「开始测试」结论行显示 `OK（无失败项）` 即全通**；出现 FAIL/WARN 时，报告末尾「报错信息汇总」直接给出定位原文。
 
@@ -151,7 +151,7 @@ ghaccel selftest --deep     # 追加完整真网验证（较慢）
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                # 60 项单元测试，全部离线（网络/平台/注册表均打桩）
+pytest -q                # 61 项单元测试，全部离线（网络/平台/注册表均打桩）
 python -m compileall src scripts
 ```
 

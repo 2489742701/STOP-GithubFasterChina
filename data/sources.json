@@ -48,7 +48,8 @@
       "port": 443,
       "samples_per_ip": 2,
       "top_k_per_domain": 3,
-      "max_candidates_per_domain": 8,
+      "max_candidates_per_domain": 12,
+      "per_endpoint_candidates": 4,
       "sni_modes": ["with_sni", "no_sni"],
       "accept_status": [200, 399],
       "fallback_keep_previous": true

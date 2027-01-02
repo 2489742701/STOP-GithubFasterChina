@@ -74,6 +74,16 @@ def test_probe_ip_rejects_status_out_of_range(monkeypatch):
     assert row["hosts_ok"] is False and row["upstream_ok"] is False
 
 
+def test_capped_union_spreads_across_endpoints_and_seeds():
+    """防单一解析器挤满候选表：每端点限量，余量给其他端点和 hosts 源。"""
+    rows = [{"id": "a", "answers": ["1.1.1.1", "1.1.1.2", "1.1.1.3", "1.1.1.4", "1.1.1.5", "1.1.1.6"]},
+            {"id": "b", "answers": ["2.2.2.1", "2.2.2.2", "2.2.2.3"]}]
+    seeds = ["3.3.3.3", "3.3.3.4"]
+    got = probe.capped_union(rows, seeds, max_total=8, per_endpoint=4)
+    assert got == ["1.1.1.1", "1.1.1.2", "1.1.1.3", "1.1.1.4",
+                   "2.2.2.1", "2.2.2.2", "2.2.2.3", "3.3.3.3"]
+
+
 # ------------------------------------------------------------------ 选优与指纹
 def test_build_domain_block_splits_pools_by_purpose_and_latency():
     results = [

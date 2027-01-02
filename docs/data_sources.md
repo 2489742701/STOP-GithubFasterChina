@@ -12,7 +12,7 @@
 - `start_marker` / `end_marker`：SteamHostSync 源里的段标记；源里没有标记时退化为整文件按 `domains` 过滤。
 - `domains[]`：判定"什么算 Steam 条目"的域名表。2027-01-02 依据首轮云端探测取证做过一次清理：`cloud-ops/client-download/cm/content/content1~8` 共 12 个域名在 alidns＋dohpub 双解析下均为权威 NXDOMAIN（`Status=3`，SOA 出自 steampowered.com 权威 NS），已移出列表（证据说明留在 `sources.json` 的 `_domains_pruned_2027-01-02`）。
 - `sources[]`：同上。
-- `probe`（类 Steam++ 的地址发现，Action 只做这一半）：`enabled` 开关；`doh_endpoints` 参与候选发现的 DoH 端点 id 白名单（留空＝全部）；`concurrency` / `timeout_sec` / `port`；`samples_per_ip` 每候选每态抽样数；`top_k_per_domain` 两个池子各取前 N；`max_candidates_per_domain` 候选上限；`sni_modes` 探测态（默认带/不带 SNI 两态）；`accept_status` 可接受状态码区间；`fallback_keep_previous` 全失败时是否沿用上一版（默认 true，保证池子永不为空）。
+- `probe`（类 Steam++ 的地址发现，Action 只做这一半）：`enabled` 开关；`doh_endpoints` 参与候选发现的 DoH 端点 id 白名单（留空＝全部）；`concurrency` / `timeout_sec` / `port`；`samples_per_ip` 每候选每态抽样数；`top_k_per_domain` 两个池子各取前 N；`max_candidates_per_domain` 候选总量上限；`per_endpoint_candidates` 每个解析端点的候选限量（防单一解析器挤满候选表——首轮云端产物里 `api.steampowered.com` 的候选全被 alidns 占满，Google/Cloudflare/hosts 源的可用地址被截断在池外）；`sni_modes` 探测态（默认带/不带 SNI 两态）；`accept_status` 可接受状态码区间；`fallback_keep_previous` 全失败时是否沿用上一版（默认 true，保证池子永不为空）。
 
 `doh`
 - `probe_domain`：验证时查询的域名。
