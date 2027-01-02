@@ -106,6 +106,8 @@ ghaccel steam on                       # 注入 hosts（指向 127.0.0.1）+ 起
 ghaccel steam off                      # 立刻移除注入段
 ```
 
+GUI 里也有对应页「**🛡 Steam 代理**」：测速（逐候选 GET，列出状态码/内容长度/延迟与最优 IP）、一键启用（CA→hosts→监听）、一键停用还原；状态行实时显示运行状态、hosts 段与 CA 就绪情况。
+
 工作原理：白名单域名的 hosts 条目指向本机后，本程序在 `127.0.0.1:443` 做 TLS 服务器，用**本机生成的 CA** 为每个域名签发证书完成握手；终止 TLS 后按 **Host** 选一个干净 IP 建上游连接，且**不发送 SNI**（绕开 SNI 层阻断），再把响应原样写回。上游选择优先用上次 `steam speed` 选出的最优 IP，其余候选依次兜底。
 
 沙盒实测（2027-01-02）：经反代访问 `https://steamcommunity.com/` 连续三次返回 **HTTP 200、约 44.8KB 的真实 Steam Community 页面**，TTFB 1.5–2.8s（沙盒网络路径）。

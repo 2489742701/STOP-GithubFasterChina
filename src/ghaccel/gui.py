@@ -24,7 +24,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, scrolledtext, ttk
 
 from . import (__version__, config, dns_boost, doctor, hosts_io, parsers, pipeline,
-               rescue, selftest, verify)
+               rescue, selftest, steam_proxy, verify)
 
 
 class _TkQueueHandler(logging.Handler):
@@ -72,6 +72,11 @@ class GitHubAccelApp:
             try:
                 self._refresh_dns_status()
             except Exception:  # noqa: BLE001 - 状态展示失败不阻塞界面
+                pass
+        if hasattr(self, "steam_status_var"):
+            try:
+                self._refresh_steam_status(detail=True)
+            except Exception:  # noqa: BLE001
                 pass
         self._load_preview()
         self.root.after(200, self._drain_log)
@@ -138,8 +143,10 @@ class GitHubAccelApp:
         self.tab_steam = self._make_hosts_tab(nb, "Steam", "steam_hosts")
         self.tab_net = self._make_net_tab(nb)
         self.tab_dns = self._make_dns_tab(nb)
+        self.tab_steam_proxy = self._make_steam_tab(nb)
         tabs = [(self.tab_github, "GitHub"), (self.tab_steam, "Steam"),
-                (self.tab_net, "网络工具"), (self.tab_dns, "🌐 DNS 加速")]
+                (self.tab_net, "网络工具"), (self.tab_dns, "🌐 DNS 加速"),
+                (self.tab_steam_proxy, "🛡 Steam 代理")]
         if self.debug:
             self.tab_test = self._make_selftest_tab(nb)
             tabs.append((self.tab_test, "🧪 开始测试"))
@@ -427,6 +434,150 @@ class GitHubAccelApp:
         self._busy("窄隧道：" + ("已停用" if rep.get("ok") else "停用异常"))
         if not rep.get("ok"):
             messagebox.showerror("停用窄隧道异常", "请改用「⚠ 紧急恢复」或手动检查网络连接属性。")
+
+    # ------------------------------------------------------------ Steam 本地反代
+    def _make_steam_tab(self, nb) -> ttk.Frame:
+        frame = ttk.Frame(nb, padding=10)
+        info = ("Steam 本地反代（类 Steam++）：白名单域名经 hosts 指向本机，本程序做 TLS 终止，\n"
+                "再按 Host 路由到干净 IP（出站不带 SNI）。默认关闭；只代理白名单域名，其余流量不碰。\n"
+                "启用需管理员权限并让系统信任本机 CA；v1 仅支持 HTTP/1.1（不转 WebSocket）。")
+        ttk.Label(frame, text=info, wraplength=820, justify=tk.LEFT).pack(anchor=tk.W)
+        self.steam_status_var = tk.StringVar(value="正在读取状态…")
+        ttk.Label(frame, textvariable=self.steam_status_var,
+                  font=("Arial", 11, "bold")).pack(anchor=tk.W, pady=(10, 4))
+        btns = ttk.Frame(frame)
+        btns.pack(anchor=tk.W)
+        ttk.Button(btns, text="测速", command=self.steam_speed_async).pack(side=tk.LEFT)
+        ttk.Button(btns, text="启用反代",
+                   command=self.steam_enable_async).pack(side=tk.LEFT, padx=8)
+        ttk.Button(btns, text="停用并还原 hosts",
+                   command=self.steam_disable_async).pack(side=tk.LEFT)
+        if os.name != "nt":
+            for child in btns.winfo_children():
+                if isinstance(child, ttk.Button):
+                    child.configure(state="disabled")
+        self.steam_text = scrolledtext.ScrolledText(frame, wrap=tk.WORD,
+                                                   font=("Consolas", 9), height=12)
+        self.steam_text.pack(fill=tk.BOTH, expand=True, pady=(8, 0))
+        return frame
+
+    def _steam_cfg(self) -> dict:
+        try:
+            return steam_proxy.load_config()
+        except Exception:  # noqa: BLE001 - 配置缺失时给界面留个可读兜底
+            return {"domains": [], "listen_host": "-", "listen_port": "-"}
+
+    def _refresh_steam_status(self, detail: bool = False):
+        try:
+            st = steam_proxy.status(self._steam_cfg())
+        except Exception as exc:  # noqa: BLE001
+            self.steam_status_var.set(f"状态读取失败: {exc!r}")
+            return
+        running = getattr(self, "_steam_server", None) is not None
+        self.steam_status_var.set(
+            f"{'运行中' if running else '未启用'}｜"
+            f"hosts 段 {'在' if st['hosts_block_present'] else '无'}｜"
+            f"CA {'已生成' if st['ca_ready'] else '未生成'}｜"
+            f"白名单 {len(st['domains'])} 域｜"
+            f"监听 {st['listen']['host']}:{st['listen']['port']}")
+        if detail:
+            self.steam_text.delete("1.0", tk.END)
+            self.steam_text.insert(tk.END, json.dumps(st, ensure_ascii=False, indent=2) + "\n")
+
+    def steam_speed_async(self):
+        if getattr(self, "_steam_busy", False):
+            return
+        self._steam_busy = True
+        self._busy("正在对候选上游逐个 GET 实测…")
+        threading.Thread(target=self._do_steam_speed, daemon=True).start()
+
+    def _do_steam_speed(self):
+        try:
+            doc = steam_proxy.speed(self._steam_cfg(),
+                                    log_fn=lambda m: self._test_queue.put(m))
+            self.root.after(0, self._show_steam_speed, doc)
+        except Exception as exc:  # noqa: BLE001
+            self._steam_busy = False
+            self.root.after(0, messagebox.showerror, "Steam 测速失败", repr(exc))
+
+    def _show_steam_speed(self, doc: dict):
+        self._steam_busy = False
+        lines = [f"[{doc['measured_at']}] path={doc['path']}"]
+        for domain, ip in sorted(doc["best"].items()):
+            row = next(r for r in doc["rows"] if r["domain"] == domain and r["ip"] == ip)
+            lines.append(f"{domain:<38} -> {ip:<16} status={row.get('status')} "
+                         f"body_len={row.get('body_len')} {row.get('latency_ms')}ms")
+        if not doc["best"]:
+            lines.append("（没有可用上游）")
+        self.steam_text.delete("1.0", tk.END)
+        self.steam_text.insert(tk.END, "\n".join(lines) + "\n")
+        self._busy("Steam 测速完成")
+        self._refresh_steam_status()
+
+    def steam_enable_async(self):
+        if getattr(self, "_steam_busy", False) or getattr(self, "_steam_server", None):
+            return
+        self._steam_busy = True
+        self._busy("正在启用 Steam 反代（CA→hosts→监听）…")
+        threading.Thread(target=self._do_steam_enable, daemon=True).start()
+
+    def _do_steam_enable(self):
+        cfg = self._steam_cfg()
+        try:
+            if not hosts_io.is_admin():
+                raise PermissionError("需要管理员/root 权限（写 hosts + 监听端口）")
+            ca = steam_proxy.ensure_ca(cfg, log_fn=lambda m: self._test_queue.put(m))
+            if not ca["ok"]:
+                raise RuntimeError(ca["error"])
+            hint = steam_proxy.trust_ca(cfg, log_fn=lambda m: self._test_queue.put(m)).get("hint", "")
+            inj = steam_proxy.inject_hosts(cfg, log_fn=lambda m: self._test_queue.put(m))
+            srv = steam_proxy.start_server(cfg, log_fn=lambda m: self._test_queue.put(m))
+            self._steam_server = srv
+            self.root.after(0, self._show_steam_enabled, {"ok": True, "hint": hint,
+                                                         "inject": inj,
+                                                         "listen": f"{srv.host}:{srv.port}"})
+        except Exception as exc:  # noqa: BLE001
+            self.root.after(0, self._show_steam_error, "启用 Steam 反代失败", repr(exc))
+
+    def _show_steam_enabled(self, rep: dict):
+        self._steam_busy = False
+        text = [f"已启用：https://{rep['listen']}/（Ctrl+C 不适用 GUI，点「停用并还原 hosts」）",
+                rep.get("hint") or ""]
+        self.steam_text.delete("1.0", tk.END)
+        self.steam_text.insert(tk.END, "\n".join(text) + "\n")
+        self._busy("Steam 反代：已启用")
+        self._refresh_steam_status()
+
+    def steam_disable_async(self):
+        if getattr(self, "_steam_busy", False):
+            return
+        self._steam_busy = True
+        self._busy("正在停用 Steam 反代并还原 hosts…")
+        threading.Thread(target=self._do_steam_disable, daemon=True).start()
+
+    def _do_steam_disable(self):
+        cfg = self._steam_cfg()
+        try:
+            srv = getattr(self, "_steam_server", None)
+            if srv is not None:
+                srv.shutdown()
+                self._steam_server = None
+            rep = steam_proxy.restore_hosts(cfg, log_fn=lambda m: self._test_queue.put(m))
+            self.root.after(0, self._show_steam_disabled, rep)
+        except Exception as exc:  # noqa: BLE001
+            self.root.after(0, self._show_steam_error, "停用 Steam 反代异常", repr(exc))
+
+    def _show_steam_disabled(self, rep: dict):
+        self._steam_busy = False
+        self.steam_text.delete("1.0", tk.END)
+        self.steam_text.insert(tk.END, "已停用并移除 hosts 注入段。\n")
+        self._busy("Steam 反代：" + ("已停用" if rep.get("ok") else "停用异常"))
+        self._refresh_steam_status()
+
+    def _show_steam_error(self, title: str, detail: str):
+        self._steam_busy = False
+        messagebox.showerror(title, detail)
+        self._busy(title)
 
     # ------------------------------------------------------------ 自动化测试（开发者模式）
     def _make_selftest_tab(self, nb) -> ttk.Frame:
