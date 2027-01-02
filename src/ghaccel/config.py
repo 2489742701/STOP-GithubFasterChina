@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 APP_NAME = "GitHub加速助手"
-VERSION = "2.6.0"
+VERSION = "2.7.0"
 REPO_SLUG = "2489742701/STOP-GithubFasterChina"
 USER_AGENT = f"ghaccel/{VERSION} (+https://github.com/{REPO_SLUG})"
 
@@ -45,6 +45,21 @@ def _bundled_data_dir() -> Path | None:
 
 
 DATA_DIR = _bundled_data_dir() or (ROOT / "data")
+
+
+def _default_runtime_dir() -> Path:
+    """CA 私钥/本地状态等**运行期机密与缓存**的落点：绝不放进仓库（防误提交）。"""
+    if os.name == "nt":
+        base = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
+        return base / APP_NAME
+    xdg = os.environ.get("XDG_CONFIG_HOME")
+    base = Path(xdg) if xdg else (Path.home() / ".config")
+    return base / "ghaccel"
+
+
+RUNTIME_DIR = Path(os.environ["GHACCEL_RUNTIME_DIR"]) \
+    if os.environ.get("GHACCEL_RUNTIME_DIR") else _default_runtime_dir()
+
 GENERATED_DIR = DATA_DIR / "generated"
 SOURCES_FILE = DATA_DIR / "sources.json"
 SELFTEST_FILE = DATA_DIR / "selftest.json"

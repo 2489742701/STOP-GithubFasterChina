@@ -1,6 +1,10 @@
-# 数据源清单说明（data/sources.json）
+# 数据源清单说明（data/*.json）
 
 原则：**新增/替换数据源只改 JSON，不改 Python**。代码里的分支只有通用解析逻辑（hosts 行解析、Steam 段截取、DNS/DoH 探测），不含任何具体域名白名单判断。
+
+## data/steam_proxy.json（Steam 本地反代，可选强档、默认关闭）
+
+`ghaccel steam speed | on | off` 的全部参数：`listen_host` / `listen_port`（默认 127.0.0.1:443）、`timeout_sec`、`max_body_bytes`（请求体读取上限）、`domains[]`（白名单，只代理这些）、`ca_name` / `cert_valid_days`（本机 CA 参数）、`hosts_block_start` / `hosts_block_end`（写入系统 hosts 的自定义标记段，避免与主加速段互相覆盖）、`upstream_source`（预留）、`speed_path`（测速路径）。CA 私钥与证书落在本机运行目录（`config.RUNTIME_DIR`：Windows `%LOCALAPPDATA%\GitHub加速助手`，Linux `~/.config/ghaccel`），**不进仓库**；测速缓存同目录。
 
 ## 字段
 

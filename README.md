@@ -42,6 +42,8 @@ ghaccel apply           # 备份后写入系统 hosts（需管理员/root）
 ghaccel restore --list  # 查看备份
 ghaccel dns status       # 窄隧道状态（DNS/IP 定向加速）
 ghaccel dns on           # 启用：先自检解析器，通过后侧系统 DNS 指向本机；Ctrl+C 停用还原
+ghaccel steam speed      # Steam 反代测速（状态码/内容长度/延迟）
+ghaccel steam on         # Steam 本地反代（hosts 指本机 + TLS 终止转发）；Ctrl+C 停止并还原
 ```
 
 ## hosts 备份与一键还原
@@ -94,6 +96,22 @@ ghaccel restore         # 从备份列表里选一份还原
 
 两个如实提醒：Action 出口 IP 测出的最优 IP 未必是你家网络的最优 IP，需要严格代表你家时用手动触发的 `self-hosted-win` 或本地跑 `ghaccel fetch`；如果 `sni_blocking_suspected` 真的出现，才值得进入下一阶段——本地小型反代（白名单 + 动态证书），那是独立一段工程，本版本未实现。探测本身只握手 + 读状态行，不下载内容、不装证书（详见 [SECURITY.md](SECURITY.md)）。所有参数在 [`data/sources.json`](data/sources.json) 的 `steam.probe`：关掉它只需 `"enabled": false`。
 
+## Steam 本地反代（类 Steam++，可选强档）
+
+上面那半是「找到干净地址」，这半是「把连接真的接管过来」——Steam++ 的核心机制，用标准库 + `openssl` 命令行实现，默认关闭、显式开启：
+
+```bash
+ghaccel steam speed                    # 先测速：列出每域候选 IP 的状态码/内容长度/延迟
+ghaccel steam on                       # 注入 hosts（指向 127.0.0.1）+ 起本地 TLS 监听；Ctrl+C 停止并还原
+ghaccel steam off                      # 立刻移除注入段
+```
+
+工作原理：白名单域名的 hosts 条目指向本机后，本程序在 `127.0.0.1:443` 做 TLS 服务器，用**本机生成的 CA** 为每个域名签发证书完成握手；终止 TLS 后按 **Host** 选一个干净 IP 建上游连接，且**不发送 SNI**（绕开 SNI 层阻断），再把响应原样写回。上游选择优先用上次 `steam speed` 选出的最优 IP，其余候选依次兜底。
+
+沙盒实测（2027-01-02）：经反代访问 `https://steamcommunity.com/` 连续三次返回 **HTTP 200、约 44.8KB 的真实 Steam Community 页面**，TTFB 1.5–2.8s（沙盒网络路径）。
+
+必须先说清楚的边界：CA 私钥只落在本机运行目录（**不进仓库**）；浏览器不报警需要系统信任该 CA（`steam on` 在 Windows 管理员下会尝试导入根存储，其他情况程序会打印手工导入指引；测试用 `curl -k` 可跳过）。v1 只代理 HTTP/1.1 请求，**不支持 WebSocket 透传**（社区聊天这类 WS 功能会失败）；只代理白名单域名，其他流量不碰。配置全在 [`data/steam_proxy.json`](data/steam_proxy.json)。
+
 ## 调试模式（供本地排查 / agent 汇报）
 
 构建产物有两个 exe：`GithubFaster.exe`（日常用，无控制台）与 **`GithubFaster-Debug.exe`**（带控制台、DEBUG 级日志、写入 exe 同目录 `debug.log`、不自动提权）。GUI 内建「诊断」页：一键快速自检 / 深度验证，报告可**复制或导出 JSON**（`ghaccel-report-*.json`），直接贴给排查方即可。
@@ -143,7 +161,7 @@ ghaccel selftest --deep     # 追加完整真网验证（较慢）
 
 1. **最快**——双击 `GithubFaster-Debug.exe`（开发者模式），点「**🧪 开始测试**」→ 等它跑完十项 → 「复制文本报告」，把整段发给维护者/agent。报告里逐条有状态码、取数结果和报错原文。
 2. **命令行**——解压/克隆后 `pip install -e .`，然后 `ghaccel selftest --json --output report.json`（无 GUI 环境同样适用）。退出码 0 = 无失败项。
-3. **代码级回归**——`pytest -q`（61 项离线单元测试，不触网）；云端每次 push/PR 自动跑同一套，并额外做 Windows 双 exe 打包与 CodeQL/bandit 扫描，结论看顶部徽章或 Actions 页。
+3. **代码级回归**——`pytest -q`（68 项离线单元测试，不触网）；云端每次 push/PR 自动跑同一套，并额外做 Windows 双 exe 打包与 CodeQL/bandit 扫描，结论看顶部徽章或 Actions 页。
 
 一句话判据：**「开始测试」结论行显示 `OK（无失败项）` 即全通**；出现 FAIL/WARN 时，报告末尾「报错信息汇总」直接给出定位原文。
 
@@ -151,7 +169,7 @@ ghaccel selftest --deep     # 追加完整真网验证（较慢）
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                # 61 项单元测试，全部离线（网络/平台/注册表均打桩）
+pytest -q                # 68 项单元测试，全部离线（网络/平台/注册表均打桩）
 python -m compileall src scripts
 ```
 

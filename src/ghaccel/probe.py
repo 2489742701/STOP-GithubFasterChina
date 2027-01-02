@@ -117,6 +117,59 @@ def tls_head_probe(ip: str, host: str, port: int = 443, timeout: float = 4.0,
     return out
 
 
+def http_get_probe(ip: str, host: str, path: str = "/", port: int = 443, timeout: float = 6.0,
+                   sni_mode: str = "with_sni", max_read: int = 8192) -> dict:
+    """GET 探测：握手后取状态码与一小段响应体，用于「到底能不能返回内容」的实测。"""
+    started = time.perf_counter()
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE  # nosec B323 - 与 tls_head_probe 同口径：只判可达性
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.settimeout(timeout)
+    out = {"ip": ip, "host": host, "path": path, "sni_mode": sni_mode, "ok": False,
+           "handshake_ok": False, "status": None, "body_len": 0, "sample": "",
+           "error": None}
+    try:
+        sock.connect((ip, port))
+        ssock = ctx.wrap_socket(sock, server_hostname=host) if sni_mode == "with_sni" \
+            else ctx.wrap_socket(sock)
+        out["handshake_ok"] = True
+        request = (f"GET {path} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: {USER_AGENT}\r\n"
+                   f"Accept: */*\r\nConnection: close\r\n\r\n")
+        ssock.sendall(request.encode("ascii"))
+        chunks: list[bytes] = []
+        total = 0
+        while total < max_read:
+            try:
+                chunk = ssock.recv(min(4096, max_read - total))
+            except socket.timeout:
+                break
+            if not chunk:
+                break
+            chunks.append(chunk)
+            total += len(chunk)
+        data = b"".join(chunks)
+        head, _, body = data.partition(b"\r\n\r\n")
+        status_line = head.split(b"\r\n", 1)[0].decode("latin-1", "replace").split()
+        if len(status_line) >= 2 and status_line[1].isdigit():
+            out["status"] = int(status_line[1])
+            out["ok"] = True
+            out["body_len"] = len(data) - len(head) - 4 if len(data) > len(head) else 0
+            out["sample"] = body[:160].decode("utf-8", "replace")
+        else:
+            out["error"] = f"无法解析状态行: {head[:60]!r}"
+        ssock.close()
+    except Exception as exc:  # noqa: BLE001
+        out["error"] = repr(exc)
+    finally:
+        try:
+            sock.close()
+        except OSError as exc:
+            log.debug("[steam-probe] 关闭 GET 探测 socket 失败（忽略）: %r", exc)
+        out["latency_ms"] = round((time.perf_counter() - started) * 1000, 1)
+    return out
+
+
 def probe_ip(ip: str, host: str, *, modes=DEFAULT_MODES, samples: int = 2, port: int = 443,
              timeout: float = 4.0, accept: tuple = DEFAULT_ACCEPT, tls_fn=None) -> dict:
     """对单个候选 IP 做多轮、多 SNI 态探测并汇总。

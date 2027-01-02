@@ -1,0 +1,17 @@
+{
+  "_comment": "Steam 本地反代（类 Steam++ 的最小闭环）：把白名单域名经 hosts 指到本机，由本程序做 TLS 终止 + 按 Host 路由到干净 IP（出站不带 SNI）。全部参数在此声明；改行为不改代码。",
+  "listen_host": "127.0.0.1",
+  "listen_port": 443,
+  "timeout_sec": 15.0,
+  "max_body_bytes": 8388608,
+  "domains": [
+    "steamcommunity.com", "store.steampowered.com", "api.steampowered.com",
+    "media.steampowered.com", "edge.steam-dns.top.comcast.net"
+  ],
+  "ca_name": "ghaccel-steam-ca",
+  "cert_valid_days": 3650,
+  "hosts_block_start": "# ghaccel-steam:start",
+  "hosts_block_end": "# ghaccel-steam:end",
+  "upstream_source": "auto",
+  "speed_path": "/"
+}

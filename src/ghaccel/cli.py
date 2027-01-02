@@ -8,6 +8,7 @@
   restore  恢复备份 / 原始 hosts
   rescue   紧急恢复（安全模式），网络被搞断时一键拉回
   dns      窄隧道（DNS/IP 定向加速）：status / on / off，不转发流量、不设全局代理
+  steam    Steam 本地反代（类 Steam++）：status / speed / on / off
   selftest 一键自动化测试（可用性/取数/状态码/报错），打印报告
   gui      启动图形界面（正式版 / 开发者模式）
 """
@@ -242,6 +243,65 @@ def cmd_dns(args) -> int:
     return 0 if off.get("ok") else 1
 
 
+def cmd_steam(args) -> int:
+    """Steam 本地反代：status / speed / on / off。"""
+    import time as _time
+    from . import steam_proxy
+    cfg = steam_proxy.load_config()
+    if getattr(args, "port", None):
+        cfg["listen_port"] = int(args.port)
+    if args.action == "status":
+        print(json.dumps(steam_proxy.status(cfg), ensure_ascii=False, indent=2))
+        return 0
+    if args.action == "speed":
+        domains = [args.domain] if getattr(args, "domain", None) else None
+        doc = steam_proxy.speed(cfg, domains=domains,
+                                log_fn=lambda m: print(m, flush=True))
+        if getattr(args, "json", False):
+            print(json.dumps(doc, ensure_ascii=False, indent=2))
+        else:
+            print(f"[{doc['measured_at']}] path={doc['path']} best:")
+            for domain, ip in sorted(doc["best"].items()):
+                row = next(r for r in doc["rows"] if r["domain"] == domain and r["ip"] == ip)
+                print(f"  {domain:<36} -> {ip:<16} status={row.get('status')} "
+                      f"body_len={row.get('body_len')} {row.get('latency_ms')}ms")
+            if not doc["best"]:
+                print("  （没有可用上游）")
+        return 0
+    if args.action == "on":
+        if not hosts_io.is_admin():
+            print("写入系统 hosts 与监听 443 需要管理员/root 权限", file=sys.stderr)
+            return 1
+        ca = steam_proxy.ensure_ca(cfg, log_fn=lambda m: print(m, flush=True))
+        if not ca["ok"]:
+            print(f"CA 准备失败: {ca['error']}", file=sys.stderr)
+            return 1
+        trust = steam_proxy.trust_ca(cfg, log_fn=lambda m: print(m, flush=True))
+        print(trust.get("hint") or "")
+        inj = steam_proxy.inject_hosts(cfg, log_fn=lambda m: print(m, flush=True))
+        if not inj.get("ok"):
+            return 1
+        try:
+            server = steam_proxy.start_server(cfg, log_fn=lambda m: print(m, flush=True))
+        except OSError as exc:
+            print(f"监听失败: {exc!r}（端口被占用？已还原 hosts）", file=sys.stderr)
+            steam_proxy.restore_hosts(cfg, log_fn=lambda m: print(m, flush=True))
+            return 1
+        print(f"Steam 反代运行中：https://{server.host}:{server.port}/ "
+              f"（Ctrl+C 停止并还原 hosts）")
+        try:
+            while True:
+                _time.sleep(1)
+        except KeyboardInterrupt:
+            print("\n正在停用…")
+        finally:
+            server.shutdown()
+            off = steam_proxy.restore_hosts(cfg, log_fn=lambda m: print(m, flush=True))
+        return 0 if off.get("ok") else 1
+    off = steam_proxy.restore_hosts(cfg, log_fn=lambda m: print(m, flush=True))
+    return 0 if off.get("ok") else 1
+
+
 def cmd_commit(args) -> int:
     """把 data/generated 的变更提交并推送（供定时任务使用）。"""
     subprocess.run(["git", "add", "--", str(generated)], check=True)
@@ -307,6 +367,13 @@ def build_parser() -> argparse.ArgumentParser:
     d = sub.add_parser("dns", help="窄隧道（DNS/IP 定向加速）：status / on / off")
     d.add_argument("action", choices=["status", "on", "off"])
     d.set_defaults(func=cmd_dns)
+
+    st = sub.add_parser("steam", help="Steam 本地反代（类 Steam++）：status / speed / on / off")
+    st.add_argument("action", choices=["status", "speed", "on", "off"])
+    st.add_argument("--domain", default=None, help="只测/只代理指定域名（speed）")
+    st.add_argument("--port", type=int, default=None, help="覆盖监听端口（on）")
+    st.add_argument("--json", action="store_true", help="输出 JSON（status/speed）")
+    st.set_defaults(func=cmd_steam)
 
     t = sub.add_parser("selftest", help="一键自动化测试（可用性/取数/状态码/报错），打印报告")
     t.add_argument("--deep", action="store_true", help="追加完整真网验证（较慢）")
