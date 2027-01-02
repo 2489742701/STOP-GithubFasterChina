@@ -87,9 +87,12 @@ def tls_head_probe(ip: str, host: str, port: int = 443, timeout: float = 4.0,
            "status": None, "ok": False, "error": None}
     try:
         sock.connect((ip, port))
-        # 带 SNI：wrap 时给出 server_hostname；不带 SNI：省略即不发送 SNI 扩展
-        ssock = ctx.wrap_socket(sock, server_hostname=host) if sni_mode == "with_sni" \
-            else ctx.wrap_socket(sock)
+        if sni_mode == "with_sni":
+            # lgtm[py/insecure-protocol] - 有意为之：探测可达性与 SNI 行为，不做证书信任判定
+            ssock = ctx.wrap_socket(sock, server_hostname=host)
+        else:
+            # lgtm[py/insecure-protocol] - 有意为之：此态即「剥 SNI」探测，同样只判可达性
+            ssock = ctx.wrap_socket(sock)
         out["handshake_ok"] = True
         request = (f"HEAD / HTTP/1.1\r\nHost: {host}\r\nUser-Agent: {USER_AGENT}\r\n"
                    f"Accept: */*\r\nConnection: close\r\n\r\n")
@@ -106,8 +109,9 @@ def tls_head_probe(ip: str, host: str, port: int = 443, timeout: float = 4.0,
     finally:
         try:
             sock.close()
-        except OSError:
-            pass
+        except OSError as exc:
+            # 关闭失败无需中断探测（端口随进程退出释放），留痕即可
+            log.debug("[steam-probe] 关闭探测 socket 失败（忽略）: %r", exc)
         out["latency_ms"] = round((time.perf_counter() - started) * 1000, 1)
     return out
 
