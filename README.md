@@ -84,7 +84,7 @@ ghaccel restore         # 从备份列表里选一份还原
 
 每次 `ghaccel fetch`（含定时任务）多做一步：
 
-1. **候选发现**——用多个 DoH 端点解析 16 个 Steam 域名，与 hosts 源给出的 IP 取并集；
+1. **候选发现**——用多个 DoH 端点解析仍存活的 Steam 域名（首轮云端实测后剔除了 12 个权威 NXDOMAIN 死域，见 [`data/sources.json`](data/sources.json) 的 `_domains_pruned_2027-01-02`），与 hosts 源给出的 IP 取并集；
 2. **两态探测**——同一候选 IP 分别以「带 SNI」「不带 SNI」做 TLS 握手，再发 HEAD（带 Host 头）读状态码；握手通且状态码落在可接受区间才算可用；
 3. **选优**——产出两个池子：`selected_hosts`（正常带 SNI 直连，用于 hosts/窄隧道固定表）与 `selected_upstreams`（只靠 Host 路由、可剥 SNI，留给未来的本地反代或本地二次测速），各自按延迟取前 N；
 4. **阻断指纹**——某候选若「带 SNI 失败、不带 SNI 成功」，该域标记 `sni_blocking_suspected`：这正是 SNI 层阻断的特征信号，也是判断「需不需要上本地反代」的实证依据；
@@ -143,7 +143,7 @@ ghaccel selftest --deep     # 追加完整真网验证（较慢）
 
 1. **最快**——双击 `GithubFaster-Debug.exe`（开发者模式），点「**🧪 开始测试**」→ 等它跑完十项 → 「复制文本报告」，把整段发给维护者/agent。报告里逐条有状态码、取数结果和报错原文。
 2. **命令行**——解压/克隆后 `pip install -e .`，然后 `ghaccel selftest --json --output report.json`（无 GUI 环境同样适用）。退出码 0 = 无失败项。
-3. **代码级回归**——`pytest -q`（58 项离线单元测试，不触网）；云端每次 push/PR 自动跑同一套，并额外做 Windows 双 exe 打包与 CodeQL/bandit 扫描，结论看顶部徽章或 Actions 页。
+3. **代码级回归**——`pytest -q`（59 项离线单元测试，不触网）；云端每次 push/PR 自动跑同一套，并额外做 Windows 双 exe 打包与 CodeQL/bandit 扫描，结论看顶部徽章或 Actions 页。
 
 一句话判据：**「开始测试」结论行显示 `OK（无失败项）` 即全通**；出现 FAIL/WARN 时，报告末尾「报错信息汇总」直接给出定位原文。
 
@@ -151,7 +151,7 @@ ghaccel selftest --deep     # 追加完整真网验证（较慢）
 
 ```bash
 pip install -e ".[dev]"
-pytest -q                # 58 项单元测试，全部离线（网络/平台/注册表均打桩）
+pytest -q                # 59 项单元测试，全部离线（网络/平台/注册表均打桩）
 python -m compileall src scripts
 ```
 

@@ -179,18 +179,24 @@ def verify_ip_for_domain(ip: str, domain: str, port: int, timeout: float,
 
 
 def check_doh(url_template: str, name: str, timeout: float = 8.0) -> dict:
-    """通过 DoH JSON API 查询 A 记录，验证端点可用且能正确解析。"""
+    """通过 DoH JSON API 查询 A 记录，验证端点可用且能正确解析。
+
+    Cloudflare 的 dns-query 只认 ``Accept: application/dns-json``；用通用
+    ``application/json`` 会被它 400 掉（首轮云端实测取证），故按域名区分请求头。
+    """
     from . import net  # 延迟导入，保持模块可独立测试
 
     url = url_template.format(name=name)
+    headers = {"Accept": "application/dns-json"} if "cloudflare-dns.com" in url else None
     started = time.perf_counter()
     try:
-        payload = net.http_get_json(url, timeout=timeout)
+        payload = net.http_get_json(url, timeout=timeout, headers=headers)
         answers = [a.get("data") for a in payload.get("Answer", []) if a.get("type") == QT_A]
         elapsed = round((time.perf_counter() - started) * 1000, 1)
-        return {"ok": bool(answers), "answers": answers, "latency_ms": elapsed, "error": None}
+        return {"ok": bool(answers), "answers": answers, "status": payload.get("Status"),
+                "latency_ms": elapsed, "error": None}
     except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "answers": [], "error": repr(exc),
+        return {"ok": False, "answers": [], "status": None, "error": repr(exc),
                 "latency_ms": round((time.perf_counter() - started) * 1000, 1)}
 
 

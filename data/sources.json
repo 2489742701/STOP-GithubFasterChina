@@ -25,14 +25,9 @@
     "end_marker": "#steam End",
     "domains": [
       "steamcommunity.com", "store.steampowered.com", "api.steampowered.com",
-      "media.steampowered.com", "cloud-ops.steamstatic.com",
-      "client-download.steamstatic.com", "cm.steampowered.com",
-      "content.steampowered.com", "content1.steampowered.com",
-      "content2.steampowered.com", "content3.steampowered.com",
-      "content4.steampowered.com", "content5.steampowered.com",
-      "content6.steampowered.com", "content7.steampowered.com",
-      "content8.steampowered.com", "edge.steam-dns.top.comcast.net"
+      "media.steampowered.com", "edge.steam-dns.top.comcast.net"
     ],
+    "_domains_pruned_2027-01-02": "cloud-ops/client-download/cm/content/content1~8.steampowered|steamstatic.com 共 12 个域名经 alidns+dohpub 双解析均为权威 NXDOMAIN（Status=3，SOA 来自 steampowered.com 权威 NS），已从列表移除；若将来恢复解析再加回。",
     "sources": [
       {
         "id": "steamhostsync",

@@ -65,6 +65,20 @@ def test_check_doh_parses_json_api(monkeypatch):
     monkeypatch.setattr(net, "http_get_json", fake_get_json)
     r = verify.check_doh("https://doh.example/resolve?name={name}&type=A", "github.com")
     assert r["ok"] and r["answers"] == ["140.82.114.4"]
+    assert r["status"] == 0
+
+
+def test_check_doh_cloudflare_uses_dns_json_accept(monkeypatch):
+    """Cloudflare 只认 Accept: application/dns-json，否则 400（首轮云端取证）。"""
+    seen = {}
+
+    def fake_get_json(url, timeout=8.0, headers=None):
+        seen["headers"] = headers
+        return {"Status": 0, "Answer": [{"type": 1, "data": "1.1.1.1"}]}
+
+    monkeypatch.setattr(net, "http_get_json", fake_get_json)
+    r = verify.check_doh("https://cloudflare-dns.com/dns-query?name={name}&type=A", "x.test")
+    assert r["ok"] and seen["headers"]["Accept"] == "application/dns-json"
 
 
 def test_pick_checked_domains_only_present_ones():
