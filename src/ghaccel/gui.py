@@ -71,13 +71,13 @@ class GitHubAccelApp:
         if hasattr(self, "dns_status_var"):
             try:
                 self._refresh_dns_status()
-            except Exception:  # noqa: BLE001 - 状态展示失败不阻塞界面
-                pass
+            except Exception as exc:  # noqa: BLE001 - 状态展示失败不阻塞界面
+                logging.getLogger(__name__).debug("DNS 加速状态刷新失败: %r", exc)
         if hasattr(self, "steam_status_var"):
             try:
                 self._refresh_steam_status(detail=True)
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as exc:  # noqa: BLE001
+                logging.getLogger(__name__).debug("Steam 反代状态刷新失败: %r", exc)
         self._load_preview()
         self.root.after(200, self._drain_log)
 
