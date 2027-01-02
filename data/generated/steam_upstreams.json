@@ -1,9 +1,9 @@
 {
   "schema": "ghaccel.steam_upstreams.v1",
-  "generated_at": "2027-01-02T06:07:31+00:00",
+  "generated_at": "2027-01-02T11:07:41+00:00",
   "environment": {
-    "os": "Linux-7.0.0-1021-aws-x86_64-with-glibc2.43",
-    "hostname": "ip-10-0-142-32",
+    "os": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+    "hostname": "runnervmtxfie",
     "python": "3.12.16"
   },
   "config": {
@@ -21,40 +21,40 @@
   },
   "domains": {
     "steamcommunity.com": {
-      "candidates": 4,
-      "usable_hosts": 4,
-      "usable_upstreams": 4,
+      "candidates": 5,
+      "usable_hosts": 5,
+      "usable_upstreams": 5,
       "selected_hosts": [
         {
-          "ip": "2.18.200.226",
-          "latency_ms": 105.5,
+          "ip": "23.217.77.19",
+          "latency_ms": 122.3,
           "status": 200
         },
         {
-          "ip": "23.40.24.240",
-          "latency_ms": 214.2,
+          "ip": "23.197.192.226",
+          "latency_ms": 244.8,
           "status": 200
         },
         {
           "ip": "23.48.8.218",
-          "latency_ms": 416.3,
+          "latency_ms": 229.1,
           "status": 200
         }
       ],
       "selected_upstreams": [
         {
-          "ip": "2.18.200.226",
-          "latency_ms": 126.7,
+          "ip": "23.217.77.19",
+          "latency_ms": 126.0,
           "status": 200
         },
         {
-          "ip": "23.40.24.240",
-          "latency_ms": 212.9,
+          "ip": "23.197.192.226",
+          "latency_ms": 193.2,
           "status": 200
         },
         {
           "ip": "23.48.8.218",
-          "latency_ms": 414.1,
+          "latency_ms": 261.1,
           "status": 200
         }
       ],
@@ -62,28 +62,37 @@
       "fallback": false,
       "probes": [
         {
-          "ip": "23.40.24.240",
+          "ip": "23.56.212.202",
           "hosts_ok": true,
           "upstream_ok": true,
-          "latency_ms": 212.9,
+          "latency_ms": 285.0,
           "status_with_sni": 200,
           "status_no_sni": 200,
           "errors": []
         },
         {
-          "ip": "23.56.25.17",
+          "ip": "23.15.140.216",
           "hosts_ok": true,
           "upstream_ok": true,
-          "latency_ms": 938.3,
+          "latency_ms": 1087.8,
           "status_with_sni": 200,
           "status_no_sni": 200,
           "errors": []
         },
         {
-          "ip": "2.18.200.226",
+          "ip": "23.217.77.19",
           "hosts_ok": true,
           "upstream_ok": true,
-          "latency_ms": 105.5,
+          "latency_ms": 122.3,
+          "status_with_sni": 200,
+          "status_no_sni": 200,
+          "errors": []
+        },
+        {
+          "ip": "23.197.192.226",
+          "hosts_ok": true,
+          "upstream_ok": true,
+          "latency_ms": 193.2,
           "status_with_sni": 200,
           "status_no_sni": 200,
           "errors": []
@@ -92,7 +101,7 @@
           "ip": "23.48.8.218",
           "hosts_ok": true,
           "upstream_ok": true,
-          "latency_ms": 414.1,
+          "latency_ms": 229.1,
           "status_with_sni": 200,
           "status_no_sni": 200,
           "errors": []
@@ -105,35 +114,35 @@
       "usable_upstreams": 5,
       "selected_hosts": [
         {
-          "ip": "2.18.201.213",
-          "latency_ms": 122.9,
+          "ip": "23.217.78.94",
+          "latency_ms": 165.8,
           "status": 200
         },
         {
-          "ip": "23.40.26.120",
-          "latency_ms": 228.2,
+          "ip": "23.197.194.130",
+          "latency_ms": 228.6,
           "status": 200
         },
         {
-          "ip": "23.45.138.131",
-          "latency_ms": 276.5,
+          "ip": "23.48.10.112",
+          "latency_ms": 241.8,
           "status": 200
         }
       ],
       "selected_upstreams": [
         {
-          "ip": "2.18.201.213",
-          "latency_ms": 168.3,
+          "ip": "23.217.78.94",
+          "latency_ms": 148.7,
           "status": 200
         },
         {
-          "ip": "23.40.26.120",
-          "latency_ms": 250.4,
+          "ip": "23.197.194.130",
+          "latency_ms": 267.1,
           "status": 200
         },
         {
-          "ip": "23.45.138.131",
-          "latency_ms": 241.1,
+          "ip": "23.48.10.112",
+          "latency_ms": 268.6,
           "status": 200
         }
       ],
@@ -141,37 +150,37 @@
       "fallback": false,
       "probes": [
         {
-          "ip": "23.45.138.131",
+          "ip": "23.57.64.115",
           "hosts_ok": true,
           "upstream_ok": true,
-          "latency_ms": 241.1,
+          "latency_ms": 252.4,
           "status_with_sni": 200,
           "status_no_sni": 200,
           "errors": []
         },
         {
-          "ip": "23.41.38.92",
+          "ip": "23.15.142.182",
           "hosts_ok": true,
           "upstream_ok": true,
-          "latency_ms": 1118.1,
+          "latency_ms": 1122.5,
           "status_with_sni": 200,
           "status_no_sni": 200,
           "errors": []
         },
         {
-          "ip": "23.40.26.120",
+          "ip": "23.217.78.94",
           "hosts_ok": true,
           "upstream_ok": true,
-          "latency_ms": 228.2,
+          "latency_ms": 148.7,
           "status_with_sni": 200,
           "status_no_sni": 200,
           "errors": []
         },
         {
-          "ip": "2.18.201.213",
+          "ip": "23.197.194.130",
           "hosts_ok": true,
           "upstream_ok": true,
-          "latency_ms": 122.9,
+          "latency_ms": 228.6,
           "status_with_sni": 200,
           "status_no_sni": 200,
           "errors": []
@@ -180,7 +189,7 @@
           "ip": "23.48.10.112",
           "hosts_ok": true,
           "upstream_ok": true,
-          "latency_ms": 433.2,
+          "latency_ms": 241.8,
           "status_with_sni": 200,
           "status_no_sni": 200,
           "errors": []
@@ -197,7 +206,7 @@
       "fallback": false,
       "probes": [
         {
-          "ip": "23.59.88.205",
+          "ip": "23.196.3.189",
           "hosts_ok": false,
           "upstream_ok": false,
           "latency_ms": null,
@@ -209,7 +218,7 @@
           ]
         },
         {
-          "ip": "23.59.88.203",
+          "ip": "23.196.3.175",
           "hosts_ok": false,
           "upstream_ok": false,
           "latency_ms": null,
@@ -221,7 +230,7 @@
           ]
         },
         {
-          "ip": "23.59.88.201",
+          "ip": "23.196.3.207",
           "hosts_ok": false,
           "upstream_ok": false,
           "latency_ms": null,
@@ -233,7 +242,7 @@
           ]
         },
         {
-          "ip": "23.59.88.204",
+          "ip": "23.196.3.185",
           "hosts_ok": false,
           "upstream_ok": false,
           "latency_ms": null,
@@ -245,7 +254,7 @@
           ]
         },
         {
-          "ip": "23.59.88.200",
+          "ip": "23.196.3.210",
           "hosts_ok": false,
           "upstream_ok": false,
           "latency_ms": null,
@@ -257,7 +266,7 @@
           ]
         },
         {
-          "ip": "23.59.88.207",
+          "ip": "23.196.3.195",
           "hosts_ok": false,
           "upstream_ok": false,
           "latency_ms": null,
@@ -269,7 +278,7 @@
           ]
         },
         {
-          "ip": "23.59.88.194",
+          "ip": "23.196.3.205",
           "hosts_ok": false,
           "upstream_ok": false,
           "latency_ms": null,
@@ -281,7 +290,7 @@
           ]
         },
         {
-          "ip": "23.59.88.198",
+          "ip": "23.196.3.184",
           "hosts_ok": false,
           "upstream_ok": false,
           "latency_ms": null,
@@ -295,40 +304,40 @@
       ]
     },
     "media.steampowered.com": {
-      "candidates": 6,
-      "usable_hosts": 6,
-      "usable_upstreams": 6,
+      "candidates": 8,
+      "usable_hosts": 8,
+      "usable_upstreams": 8,
       "selected_hosts": [
         {
-          "ip": "23.44.175.70",
-          "latency_ms": 33.8,
+          "ip": "23.195.81.57",
+          "latency_ms": 34.9,
           "status": 200
         },
         {
-          "ip": "23.219.78.205",
-          "latency_ms": 33.7,
+          "ip": "23.195.81.97",
+          "latency_ms": 35.6,
           "status": 200
         },
         {
-          "ip": "23.219.78.199",
-          "latency_ms": 36.2,
+          "ip": "23.40.99.68",
+          "latency_ms": 243.9,
           "status": 200
         }
       ],
       "selected_upstreams": [
         {
-          "ip": "23.44.175.70",
-          "latency_ms": 31.0,
+          "ip": "23.195.81.57",
+          "latency_ms": 34.0,
           "status": 200
         },
         {
-          "ip": "23.219.78.205",
-          "latency_ms": 31.2,
+          "ip": "23.195.81.97",
+          "latency_ms": 34.8,
           "status": 200
         },
         {
-          "ip": "23.219.78.199",
-          "latency_ms": 31.5,
+          "ip": "23.40.99.68",
+          "latency_ms": 77.1,
           "status": 200
         }
       ],
@@ -336,55 +345,73 @@
       "fallback": false,
       "probes": [
         {
-          "ip": "23.44.175.70",
+          "ip": "23.223.209.208",
           "hosts_ok": true,
           "upstream_ok": true,
-          "latency_ms": 31.0,
+          "latency_ms": 163.6,
           "status_with_sni": 200,
           "status_no_sni": 200,
           "errors": []
         },
         {
-          "ip": "23.44.175.81",
+          "ip": "23.223.209.212",
           "hosts_ok": true,
           "upstream_ok": true,
-          "latency_ms": 31.6,
+          "latency_ms": 128.1,
           "status_with_sni": 200,
           "status_no_sni": 200,
           "errors": []
         },
         {
-          "ip": "23.33.184.246",
+          "ip": "23.220.71.206",
           "hosts_ok": true,
           "upstream_ok": true,
-          "latency_ms": 657.9,
+          "latency_ms": 728.3,
           "status_with_sni": 200,
           "status_no_sni": 200,
           "errors": []
         },
         {
-          "ip": "23.33.184.249",
+          "ip": "23.220.71.213",
           "hosts_ok": true,
           "upstream_ok": true,
-          "latency_ms": 650.2,
+          "latency_ms": 728.8,
           "status_with_sni": 200,
           "status_no_sni": 200,
           "errors": []
         },
         {
-          "ip": "23.219.78.199",
+          "ip": "23.195.81.97",
           "hosts_ok": true,
           "upstream_ok": true,
-          "latency_ms": 31.5,
+          "latency_ms": 34.8,
           "status_with_sni": 200,
           "status_no_sni": 200,
           "errors": []
         },
         {
-          "ip": "23.219.78.205",
+          "ip": "23.195.81.57",
           "hosts_ok": true,
           "upstream_ok": true,
-          "latency_ms": 31.2,
+          "latency_ms": 34.0,
+          "status_with_sni": 200,
+          "status_no_sni": 200,
+          "errors": []
+        },
+        {
+          "ip": "23.40.99.68",
+          "hosts_ok": true,
+          "upstream_ok": true,
+          "latency_ms": 77.1,
+          "status_with_sni": 200,
+          "status_no_sni": 200,
+          "errors": []
+        },
+        {
+          "ip": "23.40.99.85",
+          "hosts_ok": true,
+          "upstream_ok": true,
+          "latency_ms": 111.8,
           "status_with_sni": 200,
           "status_no_sni": 200,
           "errors": []
@@ -392,23 +419,23 @@
       ]
     },
     "edge.steam-dns.top.comcast.net": {
-      "candidates": 6,
-      "usable_hosts": 6,
+      "candidates": 8,
+      "usable_hosts": 8,
       "usable_upstreams": 0,
       "selected_hosts": [
         {
-          "ip": "96.96.211.45",
-          "latency_ms": 52.1,
+          "ip": "96.113.212.15",
+          "latency_ms": 87.5,
           "status": 200
         },
         {
-          "ip": "96.96.211.34",
-          "latency_ms": 53.3,
+          "ip": "96.113.212.10",
+          "latency_ms": 89.0,
           "status": 200
         },
         {
-          "ip": "96.96.211.27",
-          "latency_ms": 54.7,
+          "ip": "96.96.229.242",
+          "latency_ms": 147.0,
           "status": 200
         }
       ],
@@ -417,10 +444,10 @@
       "fallback": false,
       "probes": [
         {
-          "ip": "96.96.211.22",
+          "ip": "96.96.229.189",
           "hosts_ok": true,
           "upstream_ok": false,
-          "latency_ms": 67.8,
+          "latency_ms": 154.9,
           "status_with_sni": 200,
           "status_no_sni": null,
           "errors": [
@@ -429,10 +456,10 @@
           ]
         },
         {
-          "ip": "96.96.211.6",
+          "ip": "96.96.229.244",
           "hosts_ok": true,
           "upstream_ok": false,
-          "latency_ms": 66.0,
+          "latency_ms": 157.5,
           "status_with_sni": 200,
           "status_no_sni": null,
           "errors": [
@@ -441,10 +468,10 @@
           ]
         },
         {
-          "ip": "96.96.211.45",
+          "ip": "96.96.229.242",
           "hosts_ok": true,
           "upstream_ok": false,
-          "latency_ms": 52.1,
+          "latency_ms": 147.0,
           "status_with_sni": 200,
           "status_no_sni": null,
           "errors": [
@@ -453,10 +480,10 @@
           ]
         },
         {
-          "ip": "96.96.211.34",
+          "ip": "96.96.229.138",
           "hosts_ok": true,
           "upstream_ok": false,
-          "latency_ms": 53.3,
+          "latency_ms": 161.3,
           "status_with_sni": 200,
           "status_no_sni": null,
           "errors": [
@@ -465,10 +492,10 @@
           ]
         },
         {
-          "ip": "96.96.211.4",
+          "ip": "96.96.229.169",
           "hosts_ok": true,
           "upstream_ok": false,
-          "latency_ms": 55.7,
+          "latency_ms": 159.1,
           "status_with_sni": 200,
           "status_no_sni": null,
           "errors": [
@@ -477,10 +504,34 @@
           ]
         },
         {
-          "ip": "96.96.211.27",
+          "ip": "96.96.229.137",
           "hosts_ok": true,
           "upstream_ok": false,
-          "latency_ms": 54.7,
+          "latency_ms": 161.7,
+          "status_with_sni": 200,
+          "status_no_sni": null,
+          "errors": [
+            "SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1011)')",
+            "SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1011)')"
+          ]
+        },
+        {
+          "ip": "96.113.212.10",
+          "hosts_ok": true,
+          "upstream_ok": false,
+          "latency_ms": 89.0,
+          "status_with_sni": 200,
+          "status_no_sni": null,
+          "errors": [
+            "SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1011)')",
+            "SSLError(1, '[SSL: SSLV3_ALERT_HANDSHAKE_FAILURE] ssl/tls alert handshake failure (_ssl.c:1011)')"
+          ]
+        },
+        {
+          "ip": "96.113.212.15",
+          "hosts_ok": true,
+          "upstream_ok": false,
+          "latency_ms": 87.5,
           "status_with_sni": 200,
           "status_no_sni": null,
           "errors": [
@@ -497,40 +548,40 @@
         "id": "alidns",
         "ok": true,
         "answers": [
-          "23.40.24.240"
+          "23.56.212.202"
         ],
         "status": 0,
-        "latency_ms": 207.0,
+        "latency_ms": 288.1,
         "error": null
       },
       {
         "id": "dohpub",
         "ok": true,
         "answers": [
-          "23.56.25.17"
+          "23.15.140.216"
         ],
         "status": 0,
-        "latency_ms": 270.0,
+        "latency_ms": 1217.1,
         "error": null
       },
       {
         "id": "google",
         "ok": true,
         "answers": [
-          "23.40.24.240"
+          "23.217.77.19"
         ],
         "status": 0,
-        "latency_ms": 44.4,
+        "latency_ms": 60.9,
         "error": null
       },
       {
         "id": "cloudflare",
         "ok": true,
         "answers": [
-          "2.18.200.226"
+          "23.197.192.226"
         ],
         "status": 0,
-        "latency_ms": 24.2,
+        "latency_ms": 22.7,
         "error": null
       }
     ],
@@ -539,40 +590,40 @@
         "id": "alidns",
         "ok": true,
         "answers": [
-          "23.45.138.131"
+          "23.57.64.115"
         ],
         "status": 0,
-        "latency_ms": 211.5,
+        "latency_ms": 250.0,
         "error": null
       },
       {
         "id": "dohpub",
         "ok": true,
         "answers": [
-          "23.41.38.92"
+          "23.15.142.182"
         ],
         "status": 0,
-        "latency_ms": 100.4,
+        "latency_ms": 1253.0,
         "error": null
       },
       {
         "id": "google",
         "ok": true,
         "answers": [
-          "23.40.26.120"
+          "23.217.78.94"
         ],
         "status": 0,
-        "latency_ms": 71.9,
+        "latency_ms": 59.8,
         "error": null
       },
       {
         "id": "cloudflare",
         "ok": true,
         "answers": [
-          "2.18.201.213"
+          "23.197.194.130"
         ],
         "status": 0,
-        "latency_ms": 23.8,
+        "latency_ms": 25.1,
         "error": null
       }
     ],
@@ -581,50 +632,47 @@
         "id": "alidns",
         "ok": true,
         "answers": [
-          "23.59.88.205",
-          "23.59.88.203",
-          "23.59.88.201",
-          "23.59.88.204",
-          "23.59.88.200",
-          "23.59.88.207",
-          "23.59.88.194",
-          "23.59.88.198"
+          "23.196.3.189",
+          "23.196.3.175",
+          "23.196.3.207",
+          "23.196.3.185",
+          "23.196.3.210",
+          "23.196.3.195",
+          "23.196.3.205",
+          "23.196.3.184"
         ],
         "status": 0,
-        "latency_ms": 171.3,
+        "latency_ms": 253.3,
         "error": null
       },
       {
         "id": "dohpub",
-        "ok": true,
-        "answers": [
-          "23.43.241.221",
-          "23.43.241.212"
-        ],
-        "status": 0,
-        "latency_ms": 334.4,
-        "error": null
+        "ok": false,
+        "answers": [],
+        "status": null,
+        "error": "URLError(ConnectionResetError(104, 'Connection reset by peer'))",
+        "latency_ms": 1025.4
       },
       {
         "id": "google",
         "ok": true,
         "answers": [
-          "184.30.150.7",
-          "184.30.150.18"
+          "23.195.81.162",
+          "23.195.81.187"
         ],
         "status": 0,
-        "latency_ms": 42.5,
+        "latency_ms": 60.9,
         "error": null
       },
       {
         "id": "cloudflare",
         "ok": true,
         "answers": [
-          "23.214.22.144",
-          "23.214.22.132"
+          "23.217.55.197",
+          "23.217.55.192"
         ],
         "status": 0,
-        "latency_ms": 25.1,
+        "latency_ms": 31.9,
         "error": null
       }
     ],
@@ -633,44 +681,44 @@
         "id": "alidns",
         "ok": true,
         "answers": [
-          "23.44.175.70",
-          "23.44.175.81"
+          "23.223.209.208",
+          "23.223.209.212"
         ],
         "status": 0,
-        "latency_ms": 261.8,
+        "latency_ms": 252.0,
         "error": null
       },
       {
         "id": "dohpub",
         "ok": true,
         "answers": [
-          "23.33.184.246",
-          "23.33.184.249"
+          "23.220.71.206",
+          "23.220.71.213"
         ],
         "status": 0,
-        "latency_ms": 250.0,
+        "latency_ms": 2176.9,
         "error": null
       },
       {
         "id": "google",
         "ok": true,
         "answers": [
-          "23.219.78.199",
-          "23.219.78.205"
+          "23.195.81.97",
+          "23.195.81.57"
         ],
         "status": 0,
-        "latency_ms": 57.9,
+        "latency_ms": 56.0,
         "error": null
       },
       {
         "id": "cloudflare",
         "ok": true,
         "answers": [
-          "23.219.78.199",
-          "23.219.78.205"
+          "23.40.99.68",
+          "23.40.99.85"
         ],
         "status": 0,
-        "latency_ms": 37.5,
+        "latency_ms": 59.8,
         "error": null
       }
     ],
@@ -679,60 +727,60 @@
         "id": "alidns",
         "ok": true,
         "answers": [
-          "96.96.211.22",
-          "96.96.211.6",
-          "96.96.211.45",
-          "96.96.211.34",
-          "96.96.211.4",
-          "96.96.211.27"
+          "96.96.229.189",
+          "96.96.229.244",
+          "96.96.229.242",
+          "96.96.229.138",
+          "96.96.229.169",
+          "96.96.229.137"
         ],
         "status": 0,
-        "latency_ms": 204.5,
+        "latency_ms": 287.2,
         "error": null
       },
       {
         "id": "dohpub",
         "ok": true,
         "answers": [
-          "96.96.211.45",
-          "96.96.211.27",
-          "96.96.211.22",
-          "96.96.211.4",
-          "96.96.211.6",
-          "96.96.211.34"
+          "96.113.212.10",
+          "96.113.212.15",
+          "96.113.212.0",
+          "96.113.212.3",
+          "96.113.212.29",
+          "96.113.212.30"
         ],
         "status": 0,
-        "latency_ms": 649.7,
+        "latency_ms": 2109.9,
         "error": null
       },
       {
         "id": "google",
         "ok": true,
         "answers": [
-          "96.96.211.6",
-          "96.96.211.22",
-          "96.96.211.4",
-          "96.96.211.27",
-          "96.96.211.45",
-          "96.96.211.34"
+          "96.113.212.0",
+          "96.113.212.30",
+          "96.113.212.15",
+          "96.113.212.3",
+          "96.113.212.10",
+          "96.113.212.29"
         ],
         "status": 0,
-        "latency_ms": 85.3,
+        "latency_ms": 73.4,
         "error": null
       },
       {
         "id": "cloudflare",
         "ok": true,
         "answers": [
-          "96.96.211.22",
-          "96.96.211.45",
-          "96.96.211.27",
-          "96.96.211.4",
-          "96.96.211.34",
-          "96.96.211.6"
+          "96.113.212.10",
+          "96.113.212.3",
+          "96.113.212.29",
+          "96.113.212.0",
+          "96.113.212.15",
+          "96.113.212.30"
         ],
         "status": 0,
-        "latency_ms": 25.5,
+        "latency_ms": 61.2,
         "error": null
       }
     ]

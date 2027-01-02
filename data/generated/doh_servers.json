@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027-01-02T06:07:32+00:00",
+  "updated_at": "2027-01-02T11:07:47+00:00",
   "endpoints": [
     {
       "id": "alidns",
@@ -28,40 +28,40 @@
       "id": "alidns",
       "ok": true,
       "answers": [
-        "172.194.155.208"
+        "140.82.121.4"
       ],
       "status": 0,
-      "latency_ms": 71.6,
+      "latency_ms": 117.4,
       "error": null
     },
     {
       "id": "dohpub",
       "ok": true,
       "answers": [
-        "57.166.80.144"
+        "20.6.7.17"
       ],
       "status": 0,
-      "latency_ms": 264.9,
+      "latency_ms": 6376.1,
       "error": null
     },
     {
       "id": "google",
       "ok": true,
       "answers": [
-        "57.166.80.144"
+        "140.82.114.4"
       ],
       "status": 0,
-      "latency_ms": 33.0,
+      "latency_ms": 63.1,
       "error": null
     },
     {
       "id": "cloudflare",
       "ok": true,
       "answers": [
-        "48.200.82.112"
+        "140.82.114.4"
       ],
       "status": 0,
-      "latency_ms": 24.5,
+      "latency_ms": 26.5,
       "error": null
     }
   ]
