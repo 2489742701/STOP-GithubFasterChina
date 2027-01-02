@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from ghaccel import pipeline
+from ghaccel import parsers, pipeline
 
 FIX = Path(__file__).parent / "fixtures"
 
@@ -103,10 +103,8 @@ def test_refresh_runs_steam_probe_and_prefers_verified_ip(tmp_path, monkeypatch)
     assert step["ok"] is True and step["hosts_selected"] == 1
     doc = json.loads((out / "steam_upstreams.json").read_text(encoding="utf-8"))
     assert doc["summary"]["hosts_selected"] == 1
-    st = (out / "steam_hosts.txt").read_text(encoding="utf-8")
-    line = [l for l in st.splitlines()
-            if l.strip() and not l.startswith("#") and "steamcommunity.com" in l][0]
-    assert line.startswith("203.0.113.9")  # 真网验证过的 IP 排在源站 IP 之前
+    st_entries = parsers.parse_hosts((out / "steam_hosts.txt").read_text(encoding="utf-8"))
+    assert st_entries["steamcommunity.com"][0] == "203.0.113.9"  # 已验证 IP 排在源站 IP 之前
 
 
 def test_refresh_probe_failure_keeps_previous_product(tmp_path, monkeypatch):
