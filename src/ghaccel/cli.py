@@ -302,9 +302,8 @@ def cmd_steam(args) -> int:
                 _time.sleep(1)
         except KeyboardInterrupt:
             print("\n正在停用…")
-        finally:
-            server.shutdown()
-            off = steam_proxy.restore_hosts(cfg, log_fn=lambda m: print(m, flush=True))
+        server.shutdown()
+        off = steam_proxy.restore_hosts(cfg, log_fn=lambda m: print(m, flush=True))
         return 0 if off.get("ok") else 1
     off = steam_proxy.restore_hosts(cfg, log_fn=lambda m: print(m, flush=True))
     return 0 if off.get("ok") else 1

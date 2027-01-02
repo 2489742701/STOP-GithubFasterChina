@@ -131,6 +131,7 @@ def http_get_probe(ip: str, host: str, path: str = "/", port: int = 443, timeout
            "error": None}
     try:
         sock.connect((ip, port))
+        # CodeQL py/insecure-protocol：与 tls_head_probe 同口径——只判可达性，不判证书信任
         ssock = ctx.wrap_socket(sock, server_hostname=host) if sni_mode == "with_sni" \
             else ctx.wrap_socket(sock)
         out["handshake_ok"] = True
